@@ -72,23 +72,34 @@ export class DoorSystem {
       d.head = def.kind === 'hatch' ? 1.6 : def.kind === 'open' ? 3 : (def.h ?? (def.kind === 'blast' || def.kind === 'elevator' ? 2.4 : WORLD.doorH));
       d.speed = def.kind === 'manual' ? 1.5 : def.kind === 'blast' ? 0.5 : def.kind === 'elevator' ? 1.1 : def.kind === 'hatch' ? 1.2 : 1.9;
       if (def.kind === 'open') { d.broken = true; d.open = d.target = 1; return; }
-      const M = (mat: string, w: number, h: number, t: number, x: number, y: number, z: number, parent: THREE.Object3D, scale = 1) => { const g = new THREE.BoxGeometry(w, h, t); worldUV(g, scale); const m = new THREE.Mesh(g, this.materialForDoor(mat)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); this.geometries.push(g); return m; };
+      const M = (mat: string, w: number, h: number, t: number, x: number, y: number, z: number, parent: THREE.Object3D, scale = 1) => { const g = new THREE.BoxGeometry(w, h, t); worldUV(g, scale); const m = new THREE.Mesh(g, this.materialForDoor(mat)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = false; parent.add(m); this.geometries.push(g); return m; };
       const w = def.w, h = d.head - 0.02;
       const mover = (obj: THREE.Object3D) => { d.root.add(obj); d.movers.push(obj); };
       if (def.kind === 'manual' || def.kind === 'hatch') {
         const hinge = def.hinge ?? 1; const piv = new THREE.Group(); piv.position.set(-hinge * w / 2, 0, 0); mover(piv); const s = hinge;
-        const lw = w - 0.02; M('metalPaint', lw, h - 0.02, 0.05, s * lw / 2, h / 2 + 0.01, 0, piv);
+        const lw = Math.max(0.2, w - 0.06); M('metalPaint', lw, h - 0.02, 0.05, s * lw / 2, h / 2 + 0.01, 0, piv);
         M('metalDark', lw, 0.2, 0.056, s * lw / 2, 0.12, 0, piv); // kick plate
         if (def.kind === 'manual') { M('glass', 0.22, 0.4, 0.058, s * lw / 2, h * 0.72, 0, piv); M('metalDark', 0.26, 0.44, 0.052, s * lw / 2, h * 0.72, 0, piv); }
         for (const z of [0.05, -0.05]) { M('steel', 0.1, 0.03, 0.03, s * (lw - 0.1), 1.0, z, piv); M('steel', 0.03, 0.03, 0.05, s * (lw - 0.06), 1.0, z * 0.7, piv); }
         for (const y of [0.3, h - 0.3]) M('steel', 0.04, 0.12, 0.07, 0, y, 0, piv);
         if (def.kind === 'hatch') { M('hazard', lw * 0.9, 0.08, 0.057, s * lw / 2, h * 0.88, 0, piv); }
       } else if (def.kind === 'blast') {
-        const p = new THREE.Group(); mover(p); M('metalDark', w + 0.1, h, 0.2, 0, h / 2, 0, p); M('hazard', w + 0.1, 0.18, 0.21, 0, 0.14, 0, p); M('hazard', w + 0.1, 0.18, 0.21, 0, h - 0.14, 0, p); M('steel', 0.34, 0.34, 0.24, 0, h * 0.55, 0, p); M('metalPaint', w * 0.8, h * 0.55, 0.22, 0, h * 0.5, 0, p, 1.5);
+        const p = new THREE.Group(); mover(p); const panelW = Math.max(0.2, w - 0.12); M('metalDark', panelW, h, 0.2, 0, h / 2, 0, p); M('hazard', panelW, 0.18, 0.21, 0, 0.14, 0, p); M('hazard', panelW, 0.18, 0.21, 0, h - 0.14, 0, p); M('steel', 0.34, 0.34, 0.24, 0, h * 0.55, 0, p); M('metalPaint', Math.min(w * 0.8, panelW - 0.08), h * 0.55, 0.22, 0, h * 0.5, 0, p, 1.5);
         M('emissiveRed', 0.05, 0.05, 0.22, w * 0.42, h * 0.9, 0, p);
       } else { // slide / elevator : two panels
         const mat = def.kind === 'elevator' ? 'steel' : 'metalPaint';
-        for (const s of [-1, 1]) { const p = new THREE.Group(); p.position.set(s * w / 4, 0, 0); p.userData.s = s; mover(p); M(mat, w / 2 + 0.01, h, 0.06, 0, h / 2, 0, p); M('metalDark', 0.04, h, 0.07, -s * w / 4, h / 2, 0, p); M('metalDark', w / 2, 0.14, 0.065, 0, 0.1, 0, p); if (def.kind === 'slide') M('glass', 0.18, 0.5, 0.065, 0, h * 0.7, 0, p); }
+        const panelW = Math.max(0.2, w / 2 - 0.02);
+        for (const s of [-1, 1]) {
+          const p = new THREE.Group();
+          p.position.set(s * (w / 4 - 0.02), 0, 0);
+          p.userData.s = s;
+          mover(p);
+          M(mat, panelW, h, 0.06, 0, h / 2, 0, p);
+          // Outer-edge trim avoids the old mirrored strips overlapping on the center plane.
+          M('metalDark', 0.035, h, 0.07, s * panelW / 2, h / 2, 0, p);
+          M('metalDark', panelW, 0.14, 0.065, 0, 0.1, 0, p);
+          if (def.kind === 'slide') M('glass', 0.18, 0.5, 0.065, 0, h * 0.7, 0, p);
+        }
       }
       // readers
       const needsReader = !!def.lock && def.lock.type !== 'none' || d.electric;
@@ -115,7 +126,7 @@ export class DoorSystem {
     const def = d.def; const w = def.w; const e = d.open * d.open * (3 - 2 * d.open); // smoothstep
     if (def.kind === 'manual' || def.kind === 'hatch') { d.movers[0].rotation.y = d.dir * e * (def.kind === 'hatch' ? 1.9 : 1.75); }
     else if (def.kind === 'blast') { d.movers[0].position.x = e * (w + 0.15); }
-    else if (def.kind === 'slide' || def.kind === 'elevator') { for (const m of d.movers) { const s = m.userData.s as number; m.position.x = s * (w / 4 + e * (w / 2 - 0.02)); } }
+    else if (def.kind === 'slide' || def.kind === 'elevator') { for (const m of d.movers) { const s = m.userData.s as number; m.position.x = s * (w / 4 - 0.02 + e * (w / 2 - 0.02)); } }
     if (d.collider) d.collider.enabled = d.open < 0.55;
   }
 
