@@ -22,14 +22,32 @@ import { Flags, clamp } from './state';
 import { CAMS, DOCS, PUZZLES, TERMS, CHAPTERS } from './story';
 import type { InteractDef, RoomDef } from './types';
 
-const SECTOR_NAMES: Record<string, string> = { A: 'SECTOR A', AB: 'SERVICE', B: 'SECTOR B', C: 'SECTOR C', D: 'SECTOR D', E: 'SECTOR E' };
+const SECTOR_NAMES: Record<string, string> = { A: 'СЕКТОР A', AB: 'СЛУЖЕБНЫЙ СЕКТОР', B: 'СЕКТОР B', C: 'СЕКТОР C', D: 'СЕКТОР D', E: 'СЕКТОР E' };
 const HINTS: Record<string, string> = {
-  o1: 'Door south of the lounge. Take your time. Keep your light on.', o2: 'Open Office, row of desks, a body by the south side — the card is on the desk nearby.', o3: 'Records Archive, south of the corridor. The table at the back.',
-  o4: 'Server Room. The password is on the sheet from the Archive. Hit RESTORE.', o5: 'Combination: first half is a sticky note in the Archive, second half is in the server maintenance log.', o6: 'The Level-2 card is in the safe. The exit is at the east end of the corridor.',
-  o7: 'Maintenance Room, north side of the Service Hall. Read the sheet, set the switches.', o8: 'The riser leads south to the decontamination airlock — it needs the Level-2 card.', o9: 'Anomaly Test Lab, locker L-04. The code is on the whiteboard in Lab 1.', o10: 'East of the Freight Lift Lobby. Needs Level 3.',
-  o11: 'Observation Gallery, south end of the spine.', o12: 'Control room: enter the duty code from the sticky note.', o13: 'Through Cell 3, the emergency corridor, then the east door on the corridor (Level 4).', o14: 'Equipment Store (shelf), Guard Room C (locker), Workshop (bench).',
-  o15: 'Switchgear room — breaker bank on the east wall. Sequence is on the clipboard.', o16: 'Three fuse slots on the north wall of the generator hall, then the lever.', o17: 'Vent Plant south wall. The crowbar is in the Workshop.', o18: 'West, along the service duct. Don\'t stop looking back.',
-  o19: 'Terminal on the west side of the checkpoint.', o20: 'Last Security Post — east side of the corridor. Desk.', o21: 'Terminal at the Last Security Post.', o22: 'Airlock: key slot east, keypad west. Code is on the duty card.', o23: 'Levers on the opposite walls. Be quick.', o24: 'Through the gate.',
+  o1: 'Дверь к югу от комнаты отдыха. Не торопись. Не выключай фонарь.',
+  o2: 'Открытый офис, ряд столов. Тело находится с южной стороны — карта лежит на ближайшем столе.',
+  o3: 'Архив находится к югу от коридора. Ищи стол в дальней части.',
+  o4: 'Серверная. Пароль записан на листе из архива. Нажми «ВОССТАНОВИТЬ».',
+  o5: 'Комбинация состоит из двух частей: первая — на стикере в архиве, вторая — в журнале обслуживания серверной.',
+  o6: 'Карта 2-го уровня находится в сейфе. Выход расположен в восточном конце коридора.',
+  o7: 'Техническая комната, северная сторона служебного коридора. Прочитай лист и установи переключатели.',
+  o8: 'Шахта ведёт на юг, к шлюзу дезактивации. Для прохода нужна карта 2-го уровня.',
+  o9: 'Лаборатория изучения аномалий, шкафчик L-04. Код написан на доске в лаборатории 1.',
+  o10: 'К востоку от холла грузового лифта. Нужна карта 3-го уровня.',
+  o11: 'Галерея наблюдения, южный конец главного коридора.',
+  o12: 'Комната управления: введи код дежурного со стикера.',
+  o13: 'Пройди через камеру 3 в аварийный коридор, затем открой восточную дверь (карта 4-го уровня).',
+  o14: 'Склад оборудования (полка), пост охраны C (шкафчик), мастерская (верстак).',
+  o15: 'Щитовая — блок выключателей на восточной стене. Последовательность указана на планшете.',
+  o16: 'Три разъёма для предохранителей на северной стене машинного зала, затем потяни рычаг.',
+  o17: 'Южная стена вентиляционной установки. Лом находится в мастерской.',
+  o18: 'Двигайся на запад по служебному каналу. Не забывай оглядываться.',
+  o19: 'Терминал на западной стороне КПП.',
+  o20: 'Последний пост охраны — восточная сторона коридора. Ищи на столе.',
+  o21: 'Терминал на последнем посту охраны.',
+  o22: 'Шлюз: разъём для ключа на востоке, клавиатура на западе. Код указан на карточке дежурного.',
+  o23: 'Рычаги на противоположных стенах. Действуй быстро.',
+  o24: 'Через ворота.',
 };
 
 type WorldRT = {
@@ -59,7 +77,7 @@ export class GameController {
     this.pointerOverlay = document.createElement('button');
     this.pointerOverlay.type = 'button';
     this.pointerOverlay.className = 'pointer-resume';
-    this.pointerOverlay.textContent = 'CLICK TO CAPTURE MOUSE';
+    this.pointerOverlay.textContent = 'НАЖМИТЕ, ЧТОБЫ ЗАХВАТИТЬ МЫШЬ';
     this.pointerOverlay.style.cssText = 'position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;background:rgba(8,16,11,.94);border:1px solid #8da995;color:#dce9dc;font:12px Consolas,monospace;letter-spacing:2px;cursor:pointer;pointer-events:auto;display:none;';
     this.pointerOverlay.addEventListener('click', this.handleCanvasClick);
     this.ui.root.appendChild(this.pointerOverlay);
@@ -116,10 +134,10 @@ export class GameController {
     this.requestMouseLock();
     const q = QUALITY[this.settings.quality];
     if (!this.mats || this.matsQuality !== this.settings.quality) { this.mats?.dispose(); this.mats = new MaterialLibrary(); this.matsQuality = this.settings.quality; await this.mats.load(q, (p, l) => this.ui.loading(p * 0.8, l)); }
-    this.ui.loading(0.82, 'Assembling facility geometry…'); await new Promise((r) => setTimeout(r, 20));
+    this.ui.loading(0.82, 'Сборка геометрии комплекса…'); await new Promise((r) => setTimeout(r, 20));
     const data = mode === 'new' ? null : this.save.last;
     if (mode === 'new') { this.flags.reset(); this.save.clear(); this.deaths = 0; this.elapsed = 0; this.lastCp = ''; } else if (data) { this.flags.load(data.flags); this.elapsed = data.t; this.deaths = data.deaths; this.lastCp = data.cp; }
-    this.buildWorld(q); this.ui.loading(0.95, 'Starting synthesised audio…'); await new Promise((r) => setTimeout(r, 20));
+    this.buildWorld(q); this.ui.loading(0.95, 'Запуск синтезированной аудиосистемы…'); await new Promise((r) => setTimeout(r, 20));
     const W = this.W; const p = W.player;
     if (data) { p.pos.set(data.x, 0, data.z); p.yaw = p.camYaw = data.yaw; p.charge = data.charge; this.inv.recompute(data.batteries); } else { p.pos.set(LEVEL.start.x, 0, LEVEL.start.z); p.yaw = p.camYaw = LEVEL.start.yaw; p.charge = 100; this.inv.recompute(0); }
     p.flashOn = mode === 'new' ? true : p.flashOn; p.pitch = p.camPitch = 0; p.batteries = this.inv.batteries; this.applyFlagsToWorld(); this.objectives.update(true);
@@ -128,7 +146,7 @@ export class GameController {
     this.ui.setObjective(this.objectives.current?.text ?? ''); this.ui.objective(this.objectives.current?.text ?? '', this.objectives.chapter);
     this.showPointerPrompt();
     if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
-    if (mode === 'new') this.ui.toast('You wake up on the floor. The bodycam is recording.', 5);
+    if (mode === 'new') this.ui.toast('Вы приходите в себя на полу. Нагрудная камера ведёт запись.', 5);
   }
 
   private buildWorld(q: QualityProfile) {
@@ -140,7 +158,7 @@ export class GameController {
     const lighting = new LightingManager(level, this.mats!, power, q, scene); lighting.onSpark = (p) => this.audio.play('spark', { pos: p, vol: 0.9 }); lighting.onBuzz = (p) => this.audio.play('zap', { pos: p, vol: 0.25 });
     const player = new PlayerController(level.collision, scene, q, this.settings.fov); player.sens = this.settings.sensitivity; player.bob = this.settings.bob; player.invertY = this.settings.invertY; player.bind(this.canvas);
     player.onStep = (run, crouch) => { const r = level.roomAt(player.pos.x, player.pos.z); const f = r?.floor ?? 'floorConc'; this.audio.footstep(f === 'floorCarpet' ? 'carpet' : f === 'floorTile' || f === 'floorLino' ? 'tile' : f === 'floorMetal' ? 'metal' : 'concrete', run, crouch); };
-    player.onFlashClick = () => this.audio.play('switch', { vol: 0.5 }); player.onReload = () => { this.audio.play('keycard', { vol: 0.7 }); this.ui.toast('Replacing battery…', 1.6); };
+    player.onFlashClick = () => this.audio.play('switch', { vol: 0.5 }); player.onReload = () => { this.audio.play('keycard', { vol: 0.7 }); this.ui.toast('Замена батареи…', 1.6); };
     const blink = new BlinkSystem(); const model = createSCP173(q.heroTex, q.anisotropy); scene.add(model.group);
     const vis = new SCP173Visibility(level.collision, lighting, () => player.flashState);
     const ai = new SCP173AI(model, level.nav, level.collision, vis, doors.openAI, {
@@ -219,7 +237,7 @@ export class GameController {
   private makeApi(): GameAPI {
     const self = this; const api: any = {
       flags: this.flags, notify: (m: string) => this.ui.toast(m), sub: (s: string, t: string, secs?: number) => this.ui.subtitle(s, t, secs),
-      radio: (s: string, t: string) => { const d = this.audio.radio(t, false); this.ui.subtitle(s, t, Math.max(4, d + 2)); }, pa: (t: string) => { const d = this.audio.radio(t, true); this.ui.subtitle('FACILITY PA', t, Math.max(4, d + 2)); },
+      radio: (s: string, t: string) => { const d = this.audio.radio(t, false); this.ui.subtitle(s, t, Math.max(4, d + 2)); }, pa: (t: string) => { const d = this.audio.radio(t, true); this.ui.subtitle('ГРОМКАЯ СВЯЗЬ КОМПЛЕКСА', t, Math.max(4, d + 2)); },
       checkpoint: (n: string) => this.checkpoint(n), after: (s: number, fn: () => void) => this.W.events.after(s, fn), blackout: (s: number) => { this.W.lighting.blackout = s; this.audio.play('zap', { vol: 0.5 }); },
       sfx: (n: string, p?: THREE.Vector3, v?: number) => this.audio.play(n, { pos: p, vol: v }),
       placeScp: (x: number, z: number, force?: boolean) => { const W = this.W; const ok = W.ai.place(x, z, W.player.camera, W.blink.eyesOpen && W.lighting.blackout <= 0, !!force); return ok; },
@@ -235,7 +253,7 @@ export class GameController {
   checkpoint(name: string) {
     const W = this.W; this.lastCp = name;
     this.save.save({ v: 1, cp: name, flags: this.flags.toArray(), batteries: this.inv.batteries, charge: W.player.charge, x: W.player.pos.x, z: W.player.pos.z, yaw: W.player.yaw, chapter: this.objectives.chapter, aggr: W.ai.aggression, scp: W.ai.active, t: this.elapsed, stamp: Date.now(), deaths: this.deaths });
-    this.ui.toast('CHECKPOINT SAVED', 2.5);
+    this.ui.toast('КОНТРОЛЬНАЯ ТОЧКА СОХРАНЕНА', 2.5);
   }
   private onAttack(p: THREE.Vector3) {
     if (this.state !== 'playing') return;
@@ -248,7 +266,7 @@ export class GameController {
     W.post.set({ flash: t < 0.12 ? 0.9 : Math.max(0, 0.9 - (t - 0.12) * 4), dead: clamp((t - 0.5) / 1.2, 0, 1), fade: clamp((t - 1.5) / 0.6, 0, 1), glitch: t > 0.4 ? 1 : 0 });
     if (t > 2.3 && this.state === 'dying') { this.state = 'dead'; this.deaths++; this.ui.showHud(false); this.ui.death(this.deaths, { onRetry: () => this.start(this.save.has() ? 'retry' : 'new'), onMenu: () => this.showMenu() }, this.save.has()); }
   }
-  win() { if (this.ending) return; this.ending = true; if (document.pointerLockElement === this.canvas) document.exitPointerLock(); this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
+  win() { if (this.ending) return; this.ending = true; if (document.pointerLockElement === this.canvas) document.exitPointerLock(); this.ui.subtitle('', 'Холодный воздух. Небо. Позади закрываются ворота.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Время записи: ${m} мин · Смертей: ${this.deaths} · Сознательных морганий: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
 
   /* ---------------------------------------------------------------- input ---------------------------------------------------------------- */
   private onKey(e: KeyboardEvent) {
@@ -258,7 +276,7 @@ export class GameController {
     if (this.ui.isModal) { if ((e.code === 'KeyE' || e.code === 'Tab') && this.ui.modal?.classList.contains('doc')) { this.ui.closeModal(); e.preventDefault(); } else if (e.code === 'Tab' && this.ui.modal?.classList.contains('map')) { this.ui.closeModal(); e.preventDefault(); } return; }
     if (this.state !== 'playing') return;
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && W.blink.manual()) { /* deliberate blink */ } }
-    if (e.code === 'KeyE') this.interact(); if (e.code === 'KeyR') { if (!W.player.swapBattery()) this.ui.toast(W.player.batteries <= 0 ? 'No spare batteries.' : 'Battery is still charged.', 1.5); }
+    if (e.code === 'KeyE') this.interact(); if (e.code === 'KeyR') { if (!W.player.swapBattery()) this.ui.toast(W.player.batteries <= 0 ? 'Нет запасных батарей.' : 'Батарея ещё заряжена.', 1.5); }
     if (e.code === 'Tab') { e.preventDefault(); this.openMap(); } if (e.code === 'KeyT') this.radioHint();
     if (e.code === 'KeyV') this.ui.debug(this.ui.debug.length ? '' : '');
   }
@@ -315,7 +333,7 @@ export class GameController {
         onSettings: () => this.openSettings(true),
         onMenu: () => { this.audio.resume(); this.showMenu(); },
       },
-      `Chapter ${this.objectives.chapter}: ${CHAPTERS[this.objectives.chapter]} · ${m} min · last checkpoint: ${this.lastCp || 'start'}`,
+      `Глава ${this.objectives.chapter}: ${CHAPTERS[this.objectives.chapter]} · ${m} мин · последняя контрольная точка: ${this.lastCp || 'начало'}`,
     );
   }
 
@@ -327,8 +345,8 @@ export class GameController {
     this.showPauseMenu();
   }
   private radioHint() {
-    if (!this.inv.has('radio')) { this.ui.toast('You need a radio.', 1.5); return; } if (this.hintCd > 0) { this.ui.toast('Radio: static… try again in a moment.', 1.5); return; } this.hintCd = 25;
-    const o = this.objectives.current; const h = o ? HINTS[o.id] : 'Keep moving.'; const d = this.audio.radio(h, false); this.ui.subtitle('RADIO', h, Math.max(4, d + 2));
+    if (!this.inv.has('radio')) { this.ui.toast('Нужна рация.', 1.5); return; } if (this.hintCd > 0) { this.ui.toast('Рация: помехи… попробуй ещё раз позже.', 1.5); return; } this.hintCd = 25;
+    const o = this.objectives.current; const h = o ? HINTS[o.id] : 'Продолжай двигаться.'; const d = this.audio.radio(h, false); this.ui.subtitle('РАЦИЯ', h, Math.max(4, d + 2));
   }
   private openMap() {
     this.enterUI(true); const v = new Set(this.flags.toArray().filter((f) => f.startsWith('visited:')).map((f) => f.slice(8)));
@@ -345,7 +363,7 @@ export class GameController {
     const t = this.target; if (!t || this.state !== 'playing') return; const W = this.W; const p = W.player;
     if (t.kind === 'door') {
       const res = W.doors.interact(t.door, p.pos);
-      if (!res.ok) { if (res.code) { this.enterUI(); this.ui.keypad(res.hint ?? 'ENTER CODE', 'Enter the 4-digit code and press ⏎', res.code.length, (c) => { if (c === res.code) { this.flags.set('unlocked:' + t.door.def.id); W.doors.openFrom(t.door, p.pos); this.audio.play('beep_ok', { pos: t.door.pos }); return true; } this.audio.play('beep_no', { pos: t.door.pos }); return false; }, () => this.leaveUI()); } else this.ui.toast(res.msg ?? 'Locked', 2.4); }
+      if (!res.ok) { if (res.code) { this.enterUI(); this.ui.keypad(res.hint ?? 'ВВЕСТИ КОД', 'Введите четырёхзначный код и нажмите ⏎', res.code.length, (c) => { if (c === res.code) { this.flags.set('unlocked:' + t.door.def.id); W.doors.openFrom(t.door, p.pos); this.audio.play('beep_ok', { pos: t.door.pos }); return true; } this.audio.play('beep_no', { pos: t.door.pos }); return false; }, () => this.leaveUI()); } else this.ui.toast(res.msg ?? 'Заблокировано', 2.4); }
       return;
     }
     this.useItem(t.def);
@@ -353,7 +371,7 @@ export class GameController {
   private useItem(d: InteractDef) {
     const W = this.W, p = W.player;
     switch (d.type) {
-      case 'pickup': { this.inv.add(d.item!, d.id); this.audio.play('pickup'); this.ui.toast(`Picked up: ${ITEM_NAMES[d.item!] ?? d.item}`); p.batteries = this.inv.batteries; this.refreshPickups(); this.objectives.update(); if (d.item === 'radio') this.ui.toast('Handheld Radio acquired — press T for a hint from Control.', 4); if (d.item === 'map') this.ui.toast('Facility map acquired — press TAB.', 3.5); if (d.item === 'battery' && p.charge < 30) this.ui.toast('Battery acquired — press R to swap.', 3); break; }
+      case 'pickup': { this.inv.add(d.item!, d.id); this.audio.play('pickup'); this.ui.toast(`Подобрано: ${ITEM_NAMES[d.item!] ?? d.item}`); p.batteries = this.inv.batteries; this.refreshPickups(); this.objectives.update(); if (d.item === 'radio') this.ui.toast('Рация найдена — нажми T, чтобы получить подсказку от диспетчера.', 4); if (d.item === 'map') this.ui.toast('Facility map acquired — press TAB.', 3.5); if (d.item === 'battery' && p.charge < 30) this.ui.toast('Батарея найдена — нажми R, чтобы заменить батарею фонаря.', 3); break; }
       case 'doc': { const doc = DOCS[d.doc!]; this.audio.play('paper'); this.enterUI(true); this.flags.set('read:' + d.doc); this.ui.doc(doc, () => { this.leaveUI(); this.objectives.update(); this.refreshPickups(); }); break; }
       case 'terminal': this.openTerminal(d); break;
       case 'container': this.useContainer(d); break;
@@ -363,12 +381,12 @@ export class GameController {
   }
   private openContainer(d: InteractDef) { const c = this.W.level.containers.get(d.id); if (!c) return; c.target = 1; this.flags.set('opened:' + d.id); if (d.flag) this.flags.set(d.flag); this.audio.play('locker_open', { pos: new THREE.Vector3(d.x, 1, d.z) }); this.refreshPickups(); this.objectives.update(); }
   private useContainer(d: InteractDef) {
-    if (d.code && !this.flags.has('unlocked:' + d.id)) { this.enterUI(); this.ui.keypad(d.hint ?? 'LOCKED', 'Enter the 4-digit combination', d.code.length, (c) => { if (c === d.code) { this.flags.set('unlocked:' + d.id); this.audio.play('beep_ok'); this.openContainer(d); return true; } this.audio.play('beep_no'); return false; }, () => this.leaveUI()); return; }
+    if (d.code && !this.flags.has('unlocked:' + d.id)) { this.enterUI(); this.ui.keypad(d.hint ?? 'LOCKED', 'Введите четырёхзначную комбинацию', d.code.length, (c) => { if (c === d.code) { this.flags.set('unlocked:' + d.id); this.audio.play('beep_ok'); this.openContainer(d); return true; } this.audio.play('beep_no'); return false; }, () => this.leaveUI()); return; }
     this.openContainer(d);
   }
   private usePuzzle(d: InteractDef) {
     const key = d.puzzle as 'junction' | 'breakers' | 'aircode'; this.enterUI();
-    if (key === 'aircode') { const P = PUZZLES.aircode; this.ui.keypad(P.title, 'Enter the airlock override code', 4, (c) => { if (c === P.code) { this.flags.set(P.flag); this.audio.play('beep_ok'); this.ui.toast(P.ok); this.checkGate(); this.objectives.update(); return true; } this.audio.play('beep_no'); return false; }, () => this.leaveUI()); return; }
+    if (key === 'aircode') { const P = PUZZLES.aircode; this.ui.keypad(P.title, 'Введите код разблокировки шлюза', 4, (c) => { if (c === P.code) { this.flags.set(P.flag); this.audio.play('beep_ok'); this.ui.toast(P.ok); this.checkGate(); this.objectives.update(); return true; } this.audio.play('beep_no'); return false; }, () => this.leaveUI()); return; }
     const P = PUZZLES[key]; this.ui.switches(key, (pat) => { this.audio.play('breaker'); if (pat === P.solution) { this.flags.set(P.flag); this.flags.set('solved:' + d.id); this.audio.play('beep_ok'); this.ui.toast(P.ok, 4); this.objectives.update(); return true; } this.audio.play('beep_no'); return false; }, () => this.leaveUI());
   }
   private openTerminal(d: InteractDef) {
@@ -382,7 +400,7 @@ export class GameController {
   }
   private checkGate() {
     const f = this.flags; if (f.has('gateOpen')) return; if (f.has('keyIn') && f.has('airCodeOk') && f.has('leverA') && f.has('leverB')) {
-      f.set('gateOpen'); this.W.doors.forceOpen('d_gate'); this.api.pa('OUTER GATE OPENING. EVACUATE. EVACUATE.'); this.audio.play('klaxon', { vol: 0.6 }); this.W.lighting.global = 1.15; this.objectives.update();
+      f.set('gateOpen'); this.W.doors.forceOpen('d_gate'); this.api.pa('ВНЕШНИЕ ВОРОТА ОТКРЫВАЮТСЯ. ЭВАКУИРУЙТЕСЬ. ЭВАКУИРУЙТЕСЬ.'); this.audio.play('klaxon', { vol: 0.6 }); this.W.lighting.global = 1.15; this.objectives.update();
     }
   }
   private doAction(d: InteractDef) {
@@ -390,26 +408,26 @@ export class GameController {
     switch (d.action) {
       case 'lift_down': case 'lift_up': {
         const down = d.action === 'lift_down'; const door = W.doors.byId.get(down ? 'd_lift_B' : 'd_lift_C')!; W.doors.forceClose(down ? 'd_lift_B' : 'd_lift_C'); void door;
-        W.player.enabled = false; this.audio.play('lift', { vol: 1 }); this.audio.play('beep_ok', { vol: 0.5 }); W.ai.despawn(); this.fadeTarget = 1; this.ui.toast(down ? 'Going down to Sector C…' : 'Going up to Sector B…', 4);
+        W.player.enabled = false; this.audio.play('lift', { vol: 1 }); this.audio.play('beep_ok', { vol: 0.5 }); W.ai.despawn(); this.fadeTarget = 1; this.ui.toast(down ? 'Спуск в сектор C…' : 'Подъём в сектор B…', 4);
         W.events.after(1.2, () => { W.lighting.blackout = 0; });
         W.events.after(6.3, () => {
           if (down) { W.player.pos.set(132, 0, 78); W.player.yaw = W.player.camYaw = -Math.PI / 2; } else { W.player.pos.set(124, 0, 78); W.player.yaw = W.player.camYaw = Math.PI / 2; }
           this.audio.play('ding'); W.doors.forceOpen(down ? 'd_lift_C' : 'd_lift_B'); this.fadeTarget = 0; W.player.enabled = true; if (!down) W.ai.aggression = 0.5; }); break; }
-      case 'fuse_slot': { if (this.inv.fuses <= 0) { this.ui.toast('The slot is empty. You need a heavy-duty fuse.', 3); this.audio.play('beep_no'); break; } this.inv.useFuse(); f.set(d.flag!); this.audio.play('breaker'); this.ui.toast('Fuse inserted.'); this.updateSwitchVisuals(); this.objectives.update(); break; }
+      case 'fuse_slot': { if (this.inv.fuses <= 0) { this.ui.toast('Разъём пуст. Нужен силовой предохранитель.', 3); this.audio.play('beep_no'); break; } this.inv.useFuse(); f.set(d.flag!); this.audio.play('breaker'); this.ui.toast('Предохранитель установлен.'); this.updateSwitchVisuals(); this.objectives.update(); break; }
       case 'gen_start': {
-        const n = ['fuse1In', 'fuse2In', 'fuse3In'].filter((x) => f.has(x)).length; if (n < 3 || !f.has('breakersSet')) { this.ui.toast(`Nothing happens. Panel: FUSES ${n}/3 · BREAKER BANK B ${f.has('breakersSet') ? 'SET' : 'NOT SET'}`, 4.5); this.audio.play('beep_no'); break; }
-        if (f.has('genStarting')) break; f.set('genStarting'); this.audio.play('lever'); this.audio.play('gen_start', { vol: 1 }); this.ui.toast('Generator cranking…', 5);
+        const n = ['fuse1In', 'fuse2In', 'fuse3In'].filter((x) => f.has(x)).length; if (n < 3 || !f.has('breakersSet')) { this.ui.toast(`Ничего не происходит. Панель: ПРЕДОХРАНИТЕЛИ ${n}/3 · БЛОК ВЫКЛЮЧАТЕЛЕЙ B ${f.has('breakersSet') ? 'ГОТОВ' : 'НЕ ГОТОВ'}`, 4.5); this.audio.play('beep_no'); break; }
+        if (f.has('genStarting')) break; f.set('genStarting'); this.audio.play('lever'); this.audio.play('gen_start', { vol: 1 }); this.ui.toast('Генератор запускается…', 5);
         W.events.after(2.2, () => { W.lighting.blackout = 0.5; }); W.events.after(3.8, () => { W.lighting.blackout = 0.4; });
-        W.events.after(4.8, () => { W.power.set('backup', true); W.lighting.powerUpCircuit('backup'); f.set('backupPower'); this.audio.play('power_up'); this.objectives.update(); this.ui.toast('BACKUP POWER ONLINE', 4); });
-        W.events.after(7, () => { f.set('lockdown'); this.api.pa('LOCKDOWN INITIATED. ALL SECTOR D BLAST DOORS SEALING.'); this.audio.play('klaxon', { vol: 0.8 }); W.doors.forceClose('d_serv_gen'); W.doors.forceClose('d_tun_gen'); });
-        W.events.after(10.5, () => { this.audio.play('collapse', { pos: new THREE.Vector3(172, 2, 68), vol: 1.6 }); W.level.activateDyn('collapse'); this.api.shake(1.6); f.set('collapsed'); this.ui.toast('The tunnel behind you has collapsed.', 5); W.lighting.killNear(new THREE.Vector3(176, 2.7, 68), 8, true); W.ai.aggression = 0.9; this.api.sub('SITE COMMAND', 'Backup generator is online. Lockdown engaged. Hatch H-12 in the Vent Plant — you\'ll need a crowbar. —krrk—', 7); tryRespawn(this); });
+        W.events.after(4.8, () => { W.power.set('backup', true); W.lighting.powerUpCircuit('backup'); f.set('backupPower'); this.audio.play('power_up'); this.objectives.update(); this.ui.toast('РЕЗЕРВНОЕ ПИТАНИЕ ВКЛЮЧЕНО', 4); });
+        W.events.after(7, () => { f.set('lockdown'); this.api.pa('ЗАПУЩЕНА БЛОКИРОВКА. ГЕРМОДВЕРИ СЕКТОРА D ЗАКРЫВАЮТСЯ.'); this.audio.play('klaxon', { vol: 0.8 }); W.doors.forceClose('d_serv_gen'); W.doors.forceClose('d_tun_gen'); });
+        W.events.after(10.5, () => { this.audio.play('collapse', { pos: new THREE.Vector3(172, 2, 68), vol: 1.6 }); W.level.activateDyn('collapse'); this.api.shake(1.6); f.set('collapsed'); this.ui.toast('Тоннель позади обрушился.', 5); W.lighting.killNear(new THREE.Vector3(176, 2.7, 68), 8, true); W.ai.aggression = 0.9; this.api.sub('КОМАНДОВАНИЕ КОМПЛЕКСА', 'Backup generator is online. Lockdown engaged. Hatch H-12 in the Vent Plant — you\'ll need a crowbar. —krrk—', 7); tryRespawn(this); });
         function tryRespawn(g: GameController) { const ai = g.W.ai; if (!ai.active || ai.distance > 70) { g.W.events.after(2, () => { if (!g.api.placeScp(186, 60, false)) g.W.events.after(2, () => g.api.placeScp(184, 80, true)); if (!ai.active) g.api.spawnScp(186, 60, 0.9); }); } }
         break; }
-      case 'key_slot': { if (!this.inv.has('evackey')) { this.ui.toast('A slot for a gate key. You don\'t have one.', 3); this.audio.play('beep_no'); break; } f.set('keyIn'); this.audio.play('keycard'); this.ui.toast('Evacuation key inserted. Turn: OK.'); this.checkGate(); this.updateSwitchVisuals(); this.objectives.update(); break; }
+      case 'key_slot': { if (!this.inv.has('evackey')) { this.ui.toast('A slot for a gate key. You don\'t have one.', 3); this.audio.play('beep_no'); break; } f.set('keyIn'); this.audio.play('keycard'); this.ui.toast('Ключ эвакуации вставлен. Поворот: выполнен.'); this.checkGate(); this.updateSwitchVisuals(); this.objectives.update(); break; }
       case 'lever_a': case 'lever_b': {
         const flag = d.action === 'lever_a' ? 'leverA' : 'leverB'; if (f.has(flag)) break; f.set(flag); this.audio.play('lever', { pos: new THREE.Vector3(d.x, d.y, d.z) }); this.updateSwitchVisuals();
-        if (!f.has('keyIn') || !f.has('airCodeOk')) this.ui.toast('Lever armed — but the gate controller still needs the key and the override code.', 4); else this.ui.toast('Lever armed — 25 seconds! Pull the other one!', 3);
-        this.checkGate(); W.events.after(25, () => { if (!f.has('gateOpen')) { f.clear(flag); this.updateSwitchVisuals(); this.audio.play('lever', { pos: new THREE.Vector3(d.x, d.y, d.z), vol: 0.7 }); this.ui.toast('Lever released.', 2); } }); break; }
+        if (!f.has('keyIn') || !f.has('airCodeOk')) this.ui.toast('Рычаг активирован, но для открытия ворот всё ещё нужны ключ и код отмены блокировки.', 4); else this.ui.toast('Рычаг активирован — 25 секунд! Потяни второй!', 3);
+        this.checkGate(); W.events.after(25, () => { if (!f.has('gateOpen')) { f.clear(flag); this.updateSwitchVisuals(); this.audio.play('lever', { pos: new THREE.Vector3(d.x, d.y, d.z), vol: 0.7 }); this.ui.toast('Рычаг вернулся в исходное положение.', 2); } }); break; }
     }
   }
   private updateSwitchVisuals() {
