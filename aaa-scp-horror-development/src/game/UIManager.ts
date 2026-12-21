@@ -68,7 +68,20 @@ export class UIManager {
 
   /* ---------------- modals ---------------- */
   get isModal() { return !!this.modal; }
-  open(content: HTMLElement, cls: string, onClose?: () => void) { this.closeModal(); const m = el('modal ' + cls); m.appendChild(content); this.root.appendChild(m); this.modal = m; this.modalClose = onClose; }
+  open(content: HTMLElement, cls: string, onClose?: () => void) {
+    // Replace the visible modal without firing its close callback. In
+    // particular, Settings replaces Pause; it must not invoke Resume.
+    this.modal?.remove();
+    this.modal = null;
+    this.modalClose = undefined;
+    this.camCanvas = undefined;
+
+    const m = el('modal ' + cls);
+    m.appendChild(content);
+    this.root.appendChild(m);
+    this.modal = m;
+    this.modalClose = onClose;
+  }
   closeModal() { if (!this.modal) return; this.modal.remove(); this.modal = null; this.camCanvas = undefined; const c = this.modalClose; this.modalClose = undefined; c?.(); }
 
   doc(d: DocDef, onClose: () => void) {
