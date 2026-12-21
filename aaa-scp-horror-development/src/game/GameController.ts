@@ -63,12 +63,16 @@ export class GameController {
   private api: GameAPI;
   private disposed = false;
   private hasEverLockedMouse = false;
+  private suppressGameplayCursor = false;
   private frameId = 0;
   private readonly handleResize = () => this.resize();
   private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
   private readonly handleCanvasClick = () => this.requestMouseLock();
   private readonly handlePointerLockChange = () => {
-    if (document.pointerLockElement === this.canvas) this.hasEverLockedMouse = true;
+    if (document.pointerLockElement === this.canvas) {
+      this.hasEverLockedMouse = true;
+      this.suppressGameplayCursor = true;
+    }
     this.showPointerPrompt();
   };
   private readonly handlePointerLockError = () => this.showPointerPrompt();
@@ -99,6 +103,7 @@ export class GameController {
   /* ---------------------------------------------------------------- menu & lifecycle ---------------------------------------------------------------- */
   showMenu() {
     this.state = 'menu';
+    this.suppressGameplayCursor = false;
     this.ui.root.classList.remove('game-cursor-hidden');
     this.pointerOverlay.style.display = 'none';
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
@@ -292,7 +297,7 @@ export class GameController {
   private showPointerPrompt() {
     if (!this.pointerOverlay) return;
     const gameplay = this.state === 'playing' && !this.ui.isModal;
-    this.ui.root.classList.toggle('game-cursor-hidden', gameplay);
+    this.ui.root.classList.toggle('game-cursor-hidden', gameplay && this.suppressGameplayCursor);
     // Show the capture hint only before the player has ever acquired Pointer Lock.
     // After a later Escape, keep the cursor and prompt hidden; mouse movement still
     // works as a fallback and clicking the canvas reacquires Pointer Lock.
@@ -329,6 +334,7 @@ export class GameController {
     if (this.state !== 'playing' || !this.W) return;
     this.W.player.keys.clear();
     this.W.player.enabled = true;
+    this.suppressGameplayCursor = true;
     // If this close came from a click, the browser can immediately recapture.
     // Keyboard closes may be denied; the on-screen button remains as fallback.
     this.requestMouseLock();
