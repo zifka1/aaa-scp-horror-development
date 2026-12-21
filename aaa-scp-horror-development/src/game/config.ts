@@ -17,10 +17,10 @@ export interface QualityProfile {
 }
 
 export const QUALITY: Record<Quality, QualityProfile> = {
-  LOW:    { texSize: 256,  heroTex: 256,  pixelRatio: 0.7, flashShadow: 0,    pointShadows: 0, maxLights: 3,  ssao: false, bloom: false, dust: 0,   anisotropy: 2,  drawDistance: 48,  lensDirt: false, msaa: false },
-  MEDIUM: { texSize: 512,  heroTex: 512,  pixelRatio: 0.9, flashShadow: 1024, pointShadows: 0, maxLights: 5,  ssao: false, bloom: true,  dust: 200, anisotropy: 4,  drawDistance: 68,  lensDirt: true,  msaa: false },
-  HIGH:   { texSize: 1024, heroTex: 1024, pixelRatio: 1,   flashShadow: 2048, pointShadows: 1, maxLights: 7,  ssao: true,  bloom: true,  dust: 450, anisotropy: 8,  drawDistance: 90,  lensDirt: true,  msaa: false },
-  ULTRA:  { texSize: 1024, heroTex: 2048, pixelRatio: 1.2, flashShadow: 2048, pointShadows: 2, maxLights: 10, ssao: true,  bloom: true,  dust: 650, anisotropy: 16, drawDistance: 112, lensDirt: true,  msaa: false },
+  LOW:    { texSize: 256,  heroTex: 256,  pixelRatio: 0.7, flashShadow: 0, pointShadows: 0, maxLights: 3,  ssao: false, bloom: false, dust: 0,   anisotropy: 2,  drawDistance: 48,  lensDirt: false, msaa: false },
+  MEDIUM: { texSize: 512,  heroTex: 512,  pixelRatio: 0.9, flashShadow: 0, pointShadows: 0, maxLights: 5,  ssao: false, bloom: true,  dust: 200, anisotropy: 4,  drawDistance: 68,  lensDirt: true,  msaa: false },
+  HIGH:   { texSize: 1024, heroTex: 1024, pixelRatio: 1,   flashShadow: 0, pointShadows: 0, maxLights: 7,  ssao: true,  bloom: true,  dust: 450, anisotropy: 8,  drawDistance: 90,  lensDirt: true,  msaa: false },
+  ULTRA:  { texSize: 1024, heroTex: 2048, pixelRatio: 1.2, flashShadow: 0, pointShadows: 0, maxLights: 10, ssao: true,  bloom: true,  dust: 650, anisotropy: 16, drawDistance: 112, lensDirt: true,  msaa: false },
 };
 
 export interface Settings {

@@ -82,9 +82,9 @@ export class SCP173AI {
     // --- move
     let speed = lerp(9, 12, aggr) * this.speedMul; if (opp && dist < 9 && aggr > 0.5) speed = 16 * this.speedMul;
     if (opp && this.mercy) { const allow = Math.max(0, dist - 1.0 - (aggr > 0.85 ? 0 : 0.35)); const room = allow - this.blinkTravel; if (room <= 0 && aggr < 0.95) { this.state = 'WAITING'; return; } speed = Math.min(speed, room / Math.max(dt, 1e-3)); }
-    if (!this.moving) { this.moving = true; this.stepT = 0.18; if (opp) this.hooks.scrape(this.pos, dist, 0.3); }
+    if (!this.moving) { this.moving = true; this.stepT = 0.12; if (opp) this.hooks.scrape(this.pos, dist, 0.3); }
     this.stepT += dt;
-    if (this.stepT >= 0.38) { this.stepT -= 0.38; this.hooks.step(this.pos, dist); }
+    if (this.stepT >= 0.30) { this.stepT -= 0.30; this.hooks.step(this.pos, dist); }
     this.scrapeT += dt; if (opp && this.scrapeT > 0.34) { this.scrapeT = 0; this.hooks.scrape(this.pos, dist, 0.3); }
     let step = speed * dt; const sx = this.x, sz = this.z;
     while (step > 0 && this.path.length) {

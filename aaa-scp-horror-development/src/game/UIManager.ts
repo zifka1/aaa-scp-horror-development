@@ -184,7 +184,7 @@ export class UIManager {
   settings(s: Settings, onChange: (s: Settings) => void, onClose: () => void, ingame: boolean) {
     const c = el('settings', `<h3>НАСТРОЙКИ</h3>
       <label>Качество графики <select id="s-q">${(['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as Quality[]).map((q) => `<option value="${q}" ${q === s.quality ? 'selected' : ''}>${({ LOW: 'НИЗКОЕ', MEDIUM: 'СРЕДНЕЕ', HIGH: 'ВЫСОКОЕ', ULTRA: 'УЛЬТРА' } as Record<Quality, string>)[q]}</option>`).join('')}</select></label>
-      <div class="small">${ingame ? 'Тени, освещение, постобработка и дальность прорисовки применятся после загрузки контрольной точки; текстуры — при следующем запуске.' : 'НИЗКОЕ — 256 px, без теней · СРЕДНЕЕ — 512 px · ВЫСОКОЕ — 1024 px + SSAO и точечные тени · УЛЬТРА — материалы 2048 px, тени фонаря 4096 px.'}</div>
+      <div class="small">${ingame ? 'Тени, освещение, постобработка и дальность прорисовки применятся после загрузки контрольной точки; текстуры — при следующем запуске.' : 'НИЗКОЕ — 256 px · СРЕДНЕЕ — 512 px · ВЫСОКОЕ — 1024 px + SSAO · УЛЬТРА — материалы 2048 px. Динамические тени отключены, чтобы двери и стёкла не мерцали.'}</div>
       <label>Чувствительность мыши <input id="s-sens" type="range" min="0.2" max="3" step="0.05" value="${s.sensitivity}"></label>
       <label>Общая громкость <input id="s-vol" type="range" min="0" max="1" step="0.05" value="${s.volume}"></label>
       <label>Угол обзора <input id="s-fov" type="range" min="65" max="105" step="1" value="${s.fov}"></label>

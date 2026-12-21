@@ -59,7 +59,8 @@ export class LightingManager {
         f.pool = new THREE.Mesh(pg, f.poolMat); f.pool.rotation.x = -Math.PI / 2; f.pool.position.set((def.x + (hx - Math.min(f.range * 0.7, def.x - i0.x0)) * 0 ), 0.02, def.z); f.pool.renderOrder = 3; this.group.add(f.pool); this.geoms.push(pg);
       }
     });
-    for (let i = 0; i < q.maxLights; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); l.castShadow = i < q.pointShadows; if (l.castShadow) { l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; l.shadow.radius = 3; l.shadow.camera.near = 0.15; } scene.add(l); this.pool.push(l); this.poolFor.push(null); this.poolFade.push(0); }
+    for (let i = 0; i < q.maxLights; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 2); // Pooled lights are reassigned between fixtures; shadow maps jumping between sources cause flicker.
+      l.castShadow = false; scene.add(l); this.pool.push(l); this.poolFor.push(null); this.poolFade.push(0); }
   }
 
   /** rooms whose light may reach the player: the current room + neighbours across open doors / windows */

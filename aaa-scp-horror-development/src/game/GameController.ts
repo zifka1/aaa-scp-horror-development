@@ -173,7 +173,7 @@ export class GameController {
     const vis = new SCP173Visibility(level.collision, lighting, () => player.flashState);
     const ai = new SCP173AI(model, level.nav, level.collision, vis, doors.openAI, {
       scrape: (p, dist, burst) => { this.audio.play('scp_move', { pos: new THREE.Vector3(p.x, 1, p.z), vol: clamp(1.25 - dist / 55, 0.35, 1.3) * (burst < 0.2 ? 0.8 : 1), rate: 0.9 + Math.random() * 0.25 }); },
-      step: (p, dist) => { this.audio.play('scp_step', { pos: new THREE.Vector3(p.x, 0.2, p.z), vol: clamp(1.05 - dist / 60, 0.32, 0.95), rate: 0.9 + Math.random() * 0.18 }); },
+      step: (p, dist) => { this.audio.play('scp_step', { pos: new THREE.Vector3(p.x, 0.2, p.z), vol: clamp(1.4 - dist / 75, 0.65, 1.3), rate: 0.92 + Math.random() * 0.14 }); },
       stop: (p) => { if (Math.random() < 0.7) this.audio.play('scp_stop', { pos: new THREE.Vector3(p.x, 0.6, p.z), vol: 0.9 }); },
       attack: (p) => this.onAttack(p), seen: () => { this.flags.set('seen173'); },
     });

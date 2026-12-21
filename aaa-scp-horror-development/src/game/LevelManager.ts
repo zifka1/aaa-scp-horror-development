@@ -115,7 +115,8 @@ export class LevelManager {
         slab(lo, hi, head, H);
         if (d.kind === 'window') { // glass pane (solid but see-through)
           const mid = (horiz ? (side === 'N' ? r.z0 + HT : r.z1 - HT) : (side === 'W' ? r.x0 + HT : r.x1 - HT));
-          const mn: [number, number, number] = horiz ? [lo, sill, mid - 0.01] : [mid - 0.01, sill, lo]; const mx: [number, number, number] = horiz ? [hi, head, mid + 0.01] : [mid + 0.01, head, hi];
+          const glassInset = 0.08, glassVerticalInset = 0.06; const gLo = lo + glassInset, gHi = hi - glassInset, gBottom = sill + glassVerticalInset, gTop = head - glassVerticalInset;
+          const mn: [number, number, number] = horiz ? [gLo, gBottom, mid - 0.012] : [mid - 0.012, gBottom, gLo]; const mx: [number, number, number] = horiz ? [gHi, gTop, mid + 0.012] : [mid + 0.012, gTop, gHi];
           this.collision.box(mn, mx, 'glass', true, false);
         }
         cur = hi;
@@ -138,8 +139,10 @@ export class LevelManager {
       const fm = rs[0].floor; if (horiz) pb.bb(fm, lo, -0.3, d.c - HT, hi, 0, d.c + HT); else pb.bb(fm, d.c - HT, -0.3, lo, d.c + HT, 0, hi);
       if (d.kind === 'blast' || d.kind === 'slide' || d.kind === 'elevator') { if (horiz) pb.bb('steel', lo, 0, d.c - 0.06, hi, 0.012, d.c + 0.06); else pb.bb('steel', d.c - 0.06, 0, lo, d.c + 0.06, 0.012, hi); }
     }
-    if (d.kind === 'window') { // glass pane mesh
-      const mid = d.c; if (horiz) pb.bb('glass', lo, sill, mid - 0.008, hi, head, mid + 0.008); else pb.bb('glass', mid - 0.008, sill, lo, mid + 0.008, head, hi);
+    if (d.kind === 'window') { // inset glass pane, separated from the metal frame on every side
+      const mid = d.c, gLo = lo + 0.08, gHi = hi - 0.08, gBottom = sill + 0.06, gTop = head - 0.06;
+      if (horiz) pb.bb('glass', gLo, gBottom, mid - 0.012, gHi, gTop, mid + 0.012);
+      else pb.bb('glass', mid - 0.012, gBottom, gLo, mid + 0.012, gTop, gHi);
     }
   }
 

@@ -49,7 +49,10 @@ export class PlayerController {
     this.camera = new THREE.PerspectiveCamera(fov, 16 / 9, 0.06, q.drawDistance); scene.add(this.camera);
     this.beam = beamTexture();
     this.flash = new THREE.SpotLight(0xfff0d8, 0, 40, 0.44, 0.62, 1.9);
-    if (q.flashShadow) { this.flash.castShadow = true; this.flash.shadow.mapSize.set(q.flashShadow, q.flashShadow); this.flash.shadow.bias = -0.0004; this.flash.shadow.normalBias = 0.025; this.flash.shadow.camera.near = 0.12; this.flash.shadow.camera.far = 40; this.flash.shadow.radius = 3; this.flash.map = this.beam; }
+    // The flashlight is attached to the camera and moves every frame. Rebuilding its shadow map
+    // while turning creates visible shadow shimmer on door edges and glass; keep the beam shadow-free.
+    this.flash.map = this.beam;
+    this.flash.castShadow = false;
     scene.add(this.flashRig); this.flashRig.add(this.flash); this.flashRig.add(this.flash.target); this.flash.target.position.set(0, 0, -5);
     this.led = new THREE.PointLight(0xaac8ff, 0.9, 5, 2); this.camera.add(this.led); this.led.position.set(0, 0.04, 0.05);
     // volumetric beam: fake in-scattering cone (apex at the lens, soft silhouette from normal/view dot)

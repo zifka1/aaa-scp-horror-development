@@ -64,7 +64,7 @@ export class MaterialLibrary {
       m.normalScale.set(1, 1); m.name = name; this.mats.set(name, m); this.uvScale.set(name, sp.scale); i++;
     }
     this.glassTex = glassTexture();
-    const glass = new THREE.MeshStandardMaterial({ map: this.glassTex, color: 0xaac4c0, transparent: true, opacity: 0.22, roughness: 0.06, metalness: 0.1, depthWrite: false, envMapIntensity: 1.6, side: THREE.DoubleSide });
+    const glass = new THREE.MeshStandardMaterial({ map: this.glassTex, color: 0xaac4c0, transparent: true, opacity: 0.24, roughness: 0.48, metalness: 0.02, depthWrite: false, envMapIntensity: 0.24, side: THREE.DoubleSide });
     this.mats.set('glass', glass); this.uvScale.set('glass', 1.5);
     const kinds: Array<['screenG' | 'screenB' | 'screenA' | 'screenN', 'green' | 'blue' | 'amber' | 'noise']> = [['screenG', 'green'], ['screenB', 'blue'], ['screenA', 'amber'], ['screenN', 'noise']];
     for (const [n, k] of kinds) { const mm = new THREE.MeshBasicMaterial({ map: screenTexture(k), toneMapped: false, color: 0xbbbbbb }); this.screens[n] = mm; this.mats.set(n, mm); this.uvScale.set(n, 0); }
