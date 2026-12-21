@@ -12,10 +12,11 @@ import { beamTexture } from './textures';
 export class PlayerController {
   pos = new THREE.Vector3(8.5, 0, 14); yaw = 0; pitch = 0; camYaw = 0; camPitch = 0; vel = new THREE.Vector3();
   crouch = 0; wantCrouch = false; running = false; moving = false; speed = 0; stamina = 1; yawRate = 0;
-  keys = new Set<string>(); enabled = false;
+  keys = new Set<string>(); enabled = false; locked = false;
   camera: THREE.PerspectiveCamera; sens = 1; invertY = false; bob = 1; shake = 0; impulse = 0;
   private phase = 0; private lastStep = 0; private t = 0; private mx = 0; private my = 0; private tmpQ = new THREE.Quaternion(); private tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   onStep?: (run: boolean, crouch: boolean) => void;
+  private inputDom: HTMLElement | null = null;
   private readonly handleKeyDown = (e: KeyboardEvent) => {
     if (e.repeat) return;
     this.keys.add(e.code);
@@ -24,8 +25,10 @@ export class PlayerController {
   };
   private readonly handleKeyUp = (e: KeyboardEvent) => this.keys.delete(e.code);
   private readonly handleMouseMove = (e: MouseEvent) => {
-    // Read ordinary document mouse movement; no Pointer Lock is required.
-    if (this.enabled) { this.mx += e.movementX; this.my += e.movementY; }
+    if (this.enabled && this.locked) { this.mx += e.movementX; this.my += e.movementY; }
+  };
+  private readonly handlePointerLockChange = () => {
+    this.locked = !!this.inputDom && document.pointerLockElement === this.inputDom;
   };
   private readonly handleWindowBlur = () => this.keys.clear();
   // flashlight
@@ -58,11 +61,14 @@ export class PlayerController {
   get height() { return lerp(WORLD.playerHeight, WORLD.crouchHeight, this.crouch); }
   get forward() { return new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
-  bind(_dom: HTMLElement) {
+  bind(dom: HTMLElement) {
     this.unbind();
+    this.inputDom = dom;
+    this.locked = document.pointerLockElement === dom;
     document.addEventListener('keydown', this.handleKeyDown);
     document.addEventListener('keyup', this.handleKeyUp);
     document.addEventListener('mousemove', this.handleMouseMove);
+    document.addEventListener('pointerlockchange', this.handlePointerLockChange);
     window.addEventListener('blur', this.handleWindowBlur);
   }
 
@@ -70,7 +76,10 @@ export class PlayerController {
     document.removeEventListener('keydown', this.handleKeyDown);
     document.removeEventListener('keyup', this.handleKeyUp);
     document.removeEventListener('mousemove', this.handleMouseMove);
+    document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
     window.removeEventListener('blur', this.handleWindowBlur);
+    this.inputDom = null;
+    this.locked = false;
     this.keys.clear();
     this.mx = this.my = 0;
   }
