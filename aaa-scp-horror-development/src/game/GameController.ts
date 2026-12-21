@@ -41,45 +41,28 @@ export class GameController {
   settings = loadSettings(); renderer: THREE.WebGLRenderer; canvas: HTMLCanvasElement; ui: UIManager; audio = new AudioManager(); save = new SaveSystem(); flags = new Flags(); inv = new InventorySystem(this.flags); objectives = new ObjectiveManager(this.flags);
   mats: MaterialLibrary | null = null; matsQuality = ''; W!: WorldRT; state: 'menu' | 'loading' | 'playing' | 'paused' | 'dying' | 'dead' | 'ended' = 'menu';
   private time = 0; private elapsed = 0; private last = 0; private deathT = 0; private deaths = 0; private target: Target | null = null; private terminalOpen = false; private activeCam: string | null = null; private camT = 0; private hintCd = 0;
-  private visRoomT = 0; private roomId = ''; private lastCp = ''; private fade = 0; private fadeTarget = 0; private shakeA = 0; private ending = false; private flashTimers: Array<{ t: number; fn: () => void }> = []; private running = false; private pointerPending = false; private lastRoom?: RoomDef;
+  private visRoomT = 0; private roomId = ''; private lastCp = ''; private fade = 0; private fadeTarget = 0; private shakeA = 0; private ending = false; private flashTimers: Array<{ t: number; fn: () => void }> = []; private running = false; private lastRoom?: RoomDef;
   private api: GameAPI;
   private disposed = false;
   private frameId = 0;
   private readonly handleResize = () => this.resize();
   private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
-  private readonly handleCanvasClick = () => this.relock();
-  private readonly handlePointerLockChange = () => this.onLockChange();
-  private readonly handlePointerLockError = () => {
-    if (this.state === 'playing' && !this.ui.isModal) this.showPointerPrompt();
-  };
-  private pointerOverlay!: HTMLButtonElement;
-
   constructor(private container: HTMLElement) {
     this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; container.appendChild(this.canvas);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.ui = new UIManager(container);
-    this.pointerOverlay = document.createElement('button');
-    this.pointerOverlay.type = 'button';
-    this.pointerOverlay.className = 'pointer-resume';
-    this.pointerOverlay.textContent = 'CLICK TO RESUME MOUSE';
-    this.pointerOverlay.style.cssText = 'position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;background:rgba(8,16,11,.94);border:1px solid #8da995;color:#dce9dc;font:12px Consolas,monospace;letter-spacing:2px;cursor:pointer;pointer-events:auto;display:none;';
-    this.pointerOverlay.addEventListener('click', this.handleCanvasClick);
-    this.ui.root.appendChild(this.pointerOverlay);
     this.audio.volume = this.settings.volume;
     this.api = this.makeApi();
     window.addEventListener('resize', this.handleResize);
     document.addEventListener('keydown', this.handleKeyDown);
-    this.canvas.addEventListener('click', this.handleCanvasClick);
-    document.addEventListener('pointerlockchange', this.handlePointerLockChange);
-    document.addEventListener('pointerlockerror', this.handlePointerLockError);
+
     (window as any).__scp = this; this.showMenu();
   }
 
   /* ---------------------------------------------------------------- menu & lifecycle ---------------------------------------------------------------- */
   showMenu() {
     this.state = 'menu';
-    if (this.pointerOverlay) this.pointerOverlay.style.display = 'none';
-    this.ui.showHud(false); this.ui.closeModal(); if (document.pointerLockElement) document.exitPointerLock();
+    this.ui.showHud(false); this.ui.closeModal();
     this.ui.menu(this.save.has(), { onNew: () => this.start('new'), onContinue: () => this.start('continue'), onSettings: () => this.openSettings(false), onCredits: () => this.ui.credits(() => { /* */ }) });
   }
   openSettings(ingame: boolean) {
@@ -120,10 +103,7 @@ export class GameController {
     if (data && data.scp) { /* the checkpoint event re-spawns the sculpture */ W.ai.aggression = data.aggr * 0.7; }
     this.ui.clearScreen(); this.ui.showHud(true); this.state = 'playing'; this.fade = 1; this.fadeTarget = 0; p.enabled = true; this.last = performance.now(); this.hintCd = 0;
     this.ui.setObjective(this.objectives.current?.text ?? ''); this.ui.objective(this.objectives.current?.text ?? '', this.objectives.chapter);
-    // Material loading above is asynchronous, so the original menu click may
-    // no longer grant user activation. Ask for a fresh click instead.
-    this.pointerPending = true;
-    this.showPointerPrompt();
+    // The game uses ordinary mouse movement; it never captures the cursor.
     if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
     if (mode === 'new') this.ui.toast('You wake up on the floor. The bodycam is recording.', 5);
   }
@@ -179,12 +159,7 @@ export class GameController {
 
     window.removeEventListener('resize', this.handleResize);
     document.removeEventListener('keydown', this.handleKeyDown);
-    document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
-    document.removeEventListener('pointerlockerror', this.handlePointerLockError);
-    this.canvas.removeEventListener('click', this.handleCanvasClick);
-    this.pointerOverlay?.removeEventListener('click', this.handleCanvasClick);
-    this.pointerOverlay?.remove();
-    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+
 
     // Do not run modal close callbacks while React is unmounting the game.
     this.ui.modalClose = undefined;
@@ -240,9 +215,9 @@ export class GameController {
   private updateDying(dt: number) {
     const W = this.W; this.deathT += dt; const t = this.deathT;
     W.post.set({ flash: t < 0.12 ? 0.9 : Math.max(0, 0.9 - (t - 0.12) * 4), dead: clamp((t - 0.5) / 1.2, 0, 1), fade: clamp((t - 1.5) / 0.6, 0, 1), glitch: t > 0.4 ? 1 : 0 });
-    if (t > 2.3 && this.state === 'dying') { this.state = 'dead'; this.deaths++; if (document.pointerLockElement) document.exitPointerLock(); this.ui.showHud(false); this.ui.death(this.deaths, { onRetry: () => this.start(this.save.has() ? 'retry' : 'new'), onMenu: () => this.showMenu() }, this.save.has()); }
+    if (t > 2.3 && this.state === 'dying') { this.state = 'dead'; this.deaths++; this.ui.showHud(false); this.ui.death(this.deaths, { onRetry: () => this.start(this.save.has() ? 'retry' : 'new'), onMenu: () => this.showMenu() }, this.save.has()); }
   }
-  win() { if (this.ending) return; this.ending = true; this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; if (document.pointerLockElement) document.exitPointerLock(); this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
+  win() { if (this.ending) return; this.ending = true; this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
 
   /* ---------------------------------------------------------------- input ---------------------------------------------------------------- */
   private onKey(e: KeyboardEvent) {
@@ -256,59 +231,18 @@ export class GameController {
     if (e.code === 'Tab') { e.preventDefault(); this.openMap(); } if (e.code === 'KeyT') this.radioHint();
     if (e.code === 'KeyV') this.ui.debug(this.ui.debug.length ? '' : '');
   }
-  private showPointerPrompt() {
-    if (!this.pointerOverlay) return;
-    const shouldShow = this.state === 'playing' && !this.ui.isModal &&
-      document.pointerLockElement !== this.canvas;
-    this.pointerOverlay.style.display = shouldShow ? 'block' : 'none';
-  }
-
-  private onLockChange() {
-    const locked = document.pointerLockElement === this.canvas;
-    if (locked) {
-      this.pointerPending = false;
-      this.showPointerPrompt();
-      return;
-    }
-    if (this.state === 'playing' && !this.ui.isModal) {
-      if (!this.pointerPending) this.pause();
-      else this.showPointerPrompt();
-    } else {
-      this.showPointerPrompt();
-    }
-  }
-
-  private relock() {
-    if (this.state !== 'playing' || this.ui.isModal ||
-        document.pointerLockElement === this.canvas) return;
-    this.pointerPending = true;
-    try {
-      // This is called directly by a real user click (canvas or prompt button).
-      const request = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-      request?.catch?.(() => {
-        this.pointerPending = true;
-        this.showPointerPrompt();
-        this.ui.toast('Browser blocked mouse capture. Click the button again.', 3);
-      });
-    } catch {
-      this.pointerPending = true;
-      this.showPointerPrompt();
-      this.ui.toast('Mouse capture failed. Click the button again.', 3);
-    }
-  }
-
   private enterUI() {
-    this.pointerPending = true;
-    this.showPointerPrompt();
-    if (document.pointerLockElement) document.exitPointerLock();
+    // Keep the normal system cursor available while a note, keypad, map,
+    // terminal, or other interface is open.
+    if (!this.W) return;
+    this.W.player.enabled = false;
+    this.W.player.keys.clear();
   }
 
   private leaveUI() {
-    if (this.state !== 'playing') return;
-    // Do not request Pointer Lock from a keyboard callback. Browsers may
-    // reject that request because it is not a trusted pointer gesture.
-    this.pointerPending = true;
-    this.showPointerPrompt();
+    if (this.state !== 'playing' || !this.W) return;
+    this.W.player.keys.clear();
+    this.W.player.enabled = true;
   }
   private showPauseMenu() {
     const m = Math.floor(this.elapsed / 60);
