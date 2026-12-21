@@ -62,11 +62,15 @@ export class GameController {
   private visRoomT = 0; private roomId = ''; private lastCp = ''; private fade = 0; private fadeTarget = 0; private shakeA = 0; private ending = false; private flashTimers: Array<{ t: number; fn: () => void }> = []; private running = false; private lastRoom?: RoomDef;
   private api: GameAPI;
   private disposed = false;
+  private hasEverLockedMouse = false;
   private frameId = 0;
   private readonly handleResize = () => this.resize();
   private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
   private readonly handleCanvasClick = () => this.requestMouseLock();
-  private readonly handlePointerLockChange = () => this.showPointerPrompt();
+  private readonly handlePointerLockChange = () => {
+    if (document.pointerLockElement === this.canvas) this.hasEverLockedMouse = true;
+    this.showPointerPrompt();
+  };
   private readonly handlePointerLockError = () => this.showPointerPrompt();
   private pointerOverlay!: HTMLButtonElement;
 
@@ -289,9 +293,12 @@ export class GameController {
     if (!this.pointerOverlay) return;
     const gameplay = this.state === 'playing' && !this.ui.isModal;
     this.ui.root.classList.toggle('game-cursor-hidden', gameplay);
-    // Do not show a cursor prompt after Escape. A click on the canvas reacquires
-    // Pointer Lock; ordinary mouse movement remains a fallback in the meantime.
-    this.pointerOverlay.style.display = 'none';
+    // Show the capture hint only before the player has ever acquired Pointer Lock.
+    // After a later Escape, keep the cursor and prompt hidden; mouse movement still
+    // works as a fallback and clicking the canvas reacquires Pointer Lock.
+    const needsInitialCapture = gameplay && !this.hasEverLockedMouse &&
+      document.pointerLockElement !== this.canvas;
+    this.pointerOverlay.style.display = needsInitialCapture ? 'block' : 'none';
   }
 
   private requestMouseLock() {
