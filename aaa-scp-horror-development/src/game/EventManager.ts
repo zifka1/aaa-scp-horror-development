@@ -73,7 +73,7 @@ export class EventManager {
     const g = this.g; const r = Math.random(); const room = g.playerRoom(); void room;
     if (r < 0.28) { g.sfx('bang', V(p.x + rand(-18, 18), 1.5, p.z + rand(-18, 18)), 1); }
     else if (r < 0.5) { g.lighting.flickerNear(p, 9, 1.6); g.sfx('zap', V(p.x + 2, 2.5, p.z), 0.6); }
-    else if (r < 0.62 && this.paCount < 3) { this.paCount++; g.pa(['ATTENTION. ALL PERSONNEL. REMAIN. CALM.', 'CONTAINMENT BREACH. SECTOR. C. EVACUATE.', 'DO NOT. LOOK. AWAY.'][this.paCount - 1]); }
+    else if (r < 0.62 && this.paCount < 3) { this.paCount++; g.pa(['ВНИМАНИЕ. ВСЕМУ ПЕРСОНАЛУ. СОХРАНЯТЬ. СПОКОЙСТВИЕ.', 'НАРУШЕНИЕ. СОДЕРЖАНИЯ. СЕКТОР C. ЭВАКУИРОВАТЬСЯ.', 'НЕ. ОТВОДИТЬ. ВЗГЛЯД.'][this.paCount - 1]); }
     else if (r < 0.74) { g.sfx('siren_far', V(p.x + 30, 3, p.z), 0.9); }
     else if (r < 0.86) { // an automatic door nearby opens on its own
       const cand = g.doors.doors.filter((d) => d.root.parent && !d.broken && d.target < 0.5 && (d.def.kind === 'slide') && !d.def.lock && d.pos.distanceTo(p) < 26 && d.pos.distanceTo(p) > 8);
