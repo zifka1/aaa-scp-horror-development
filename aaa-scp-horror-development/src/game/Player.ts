@@ -18,6 +18,8 @@ export class PlayerController {
   // Camera-bound first-person body and the right arm holding the flashlight.
   private bodyRig = new THREE.Group();
   private armRig = new THREE.Group();
+  private leftLegRig = new THREE.Group();
+  private rightLegRig = new THREE.Group();
   private viewGeometries: THREE.BufferGeometry[] = [];
   private viewMaterials: THREE.Material[] = [];
   private flashLensMat: THREE.MeshBasicMaterial | null = null;
@@ -156,6 +158,8 @@ export class PlayerController {
   /** Procedural first-person security uniform, right arm, and a fully modelled handheld torch. */
   private buildViewModel() {
     this.bodyRig.name = 'first-person-body';
+    // Keep the torso below the neutral view; it enters frame naturally when the player looks down.
+    this.bodyRig.position.set(0, -0.42, 0);
     this.camera.add(this.bodyRig);
 
     const uniform = this.makeViewMaterial(0x46504c, 0.94, 0.02, 0x111713);
@@ -174,6 +178,10 @@ export class PlayerController {
     const torchRing = this.makeViewMaterial(0xb48a42, 0.42, 0.66);
     const torchBlack = this.makeViewMaterial(0x080c0f, 0.5, 0.35);
     const zipper = this.makeViewMaterial(0x9a9e96, 0.5, 0.55);
+    const trousers = this.makeViewMaterial(0x303a38, 0.94, 0.01, 0x080b0a);
+    const trouserSeam = this.makeViewMaterial(0x46504a, 0.92, 0.01);
+    const boot = this.makeViewMaterial(0x171c1d, 0.82, 0.04);
+    const bootSole = this.makeViewMaterial(0x080b0c, 0.96, 0);
 
     // Torso sits below the camera line, so it frames the bottom of the image without hiding the corridor.
     this.addViewBox(this.bodyRig, uniform, [0, -0.91, -1.04], [0.82, 0.76, 0.30]);
@@ -206,6 +214,21 @@ export class PlayerController {
     this.addViewBox(this.bodyRig, vestEdge, [0.31, -0.79, -0.765], [0.12, 0.30, 0.07]);
     this.addViewBox(this.bodyRig, buckle, [0.31, -0.79, -0.72], [0.035, 0.075, 0.018]);
 
+    // Legs are part of the body rig but sit below the neutral camera frustum.
+    // Each thigh pivots independently to create an alternating walk/run cycle when looking down.
+    const makeLeg = (rig: THREE.Group, x: number) => {
+      rig.position.set(x, -1.22, -0.88);
+      this.bodyRig.add(rig);
+      this.addViewLimb(rig, trousers, [0, 0, 0], [0, -0.30, -0.025], 0.105, 0.09);
+      this.addViewLimb(rig, trousers, [0, -0.30, -0.025], [0, -0.63, -0.01], 0.082, 0.067);
+      this.addViewBox(rig, trouserSeam, [x < 0 ? -0.045 : 0.045, -0.22, 0.071], [0.012, 0.31, 0.008]);
+      this.addViewBox(rig, boot, [0, -0.69, -0.075], [0.17, 0.13, 0.27], [-0.04, 0, 0]);
+      this.addViewBox(rig, bootSole, [0, -0.758, -0.075], [0.175, 0.025, 0.28]);
+      this.addViewBox(rig, boot, [0, -0.675, -0.19], [0.15, 0.075, 0.13]);
+    };
+    makeLeg(this.leftLegRig, -0.19);
+    makeLeg(this.rightLegRig, 0.19);
+
     // Radio clipped to the left chest with an antenna, speaker grill and a cable.
     this.addViewBox(this.bodyRig, torchBlack, [-0.33, -0.67, -0.69], [0.105, 0.17, 0.06]);
     this.addViewBox(this.bodyRig, fabricLight, [-0.33, -0.64, -0.655], [0.065, 0.035, 0.008]);
@@ -218,16 +241,16 @@ export class PlayerController {
     const shoulder: [number, number, number] = [0.18, -0.34, -0.70];
     const elbow: [number, number, number] = [0.11, -0.20, -0.43];
     const wrist: [number, number, number] = [0.02, -0.025, -0.145];
-    this.addViewLimb(this.armRig, uniform, shoulder, elbow, 0.105, 0.095);
-    this.addViewLimb(this.armRig, uniformDark, elbow, wrist, 0.085, 0.068);
-    this.addViewSphere(this.armRig, uniformDark, elbow, [0.09, 0.085, 0.09]);
-    this.addViewLimb(this.armRig, vestEdge, [0.025, -0.018, -0.105], [0.015, -0.01, -0.18], 0.078, 0.078);
-    this.addViewBox(this.armRig, glove, [0.015, -0.015, -0.14], [0.13, 0.105, 0.15], [0.16, 0.08, -0.12]);
-    this.addViewBox(this.armRig, gloveSeam, [0.015, 0.034, -0.15], [0.095, 0.012, 0.065]);
-    this.addViewBox(this.armRig, glove, [-0.045, -0.012, -0.19], [0.035, 0.055, 0.075], [0, 0, -0.25]);
-    this.addViewBox(this.armRig, glove, [0.065, -0.012, -0.19], [0.035, 0.055, 0.075], [0, 0, 0.2]);
-    this.addViewBox(this.armRig, glove, [0.015, -0.07, -0.185], [0.12, 0.026, 0.035]);
-    this.addViewBox(this.armRig, gloveSeam, [0.015, -0.084, -0.17], [0.08, 0.006, 0.008]);
+    this.addViewLimb(this.armRig, uniform, shoulder, elbow, 0.078, 0.071);
+    this.addViewLimb(this.armRig, uniformDark, elbow, wrist, 0.062, 0.050);
+    this.addViewSphere(this.armRig, uniformDark, elbow, [0.068, 0.065, 0.068]);
+    this.addViewLimb(this.armRig, vestEdge, [0.025, -0.018, -0.105], [0.015, -0.01, -0.18], 0.058, 0.058);
+    this.addViewBox(this.armRig, glove, [0.015, -0.015, -0.14], [0.105, 0.078, 0.125], [0.16, 0.08, -0.12]);
+    this.addViewBox(this.armRig, gloveSeam, [0.015, 0.026, -0.15], [0.075, 0.009, 0.052]);
+    this.addViewBox(this.armRig, glove, [-0.032, -0.012, -0.19], [0.027, 0.043, 0.064], [0, 0, -0.25]);
+    this.addViewBox(this.armRig, glove, [0.055, -0.012, -0.19], [0.027, 0.043, 0.064], [0, 0, 0.2]);
+    this.addViewBox(this.armRig, glove, [0.015, -0.06, -0.185], [0.095, 0.020, 0.03]);
+    this.addViewBox(this.armRig, gloveSeam, [0.015, -0.073, -0.17], [0.064, 0.005, 0.007]);
 
     // A substantial metal flashlight: textured grip, machined head, bezel, lens, switch and retention ring.
     this.addViewCylinder(this.armRig, torchBody, 0.029, 0.031, 0.23, [0.0, 0.015, -0.205], 20);
@@ -259,6 +282,13 @@ export class PlayerController {
       Math.sin(stride) * 0.006 * motion,
       Math.sin(stride) * 0.009 * motion,
     );
+    const gait = this.moving ? motion : 0;
+    const gaitRate = this.running ? 1.25 : this.crouch > 0.5 ? 0.62 : 0.82;
+    const legSwing = Math.sin(stride * gaitRate) * (this.running ? 0.42 : this.crouch > 0.5 ? 0.12 : 0.27) * gait;
+    this.leftLegRig.rotation.x = legSwing;
+    this.rightLegRig.rotation.x = -legSwing;
+    this.leftLegRig.rotation.z = Math.sin(stride * gaitRate) * 0.018 * gait;
+    this.rightLegRig.rotation.z = -Math.sin(stride * gaitRate) * 0.018 * gait;
     this.armRig.rotation.set(
       Math.sin(stride * 2 + 0.4) * 0.014 * motion + (this.running ? -0.018 : 0),
       Math.sin(stride + 0.6) * 0.009 * motion,
