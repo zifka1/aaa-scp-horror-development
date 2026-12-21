@@ -371,7 +371,7 @@ export class GameController {
   private useItem(d: InteractDef) {
     const W = this.W, p = W.player;
     switch (d.type) {
-      case 'pickup': { this.inv.add(d.item!, d.id); this.audio.play('pickup'); this.ui.toast(`Подобрано: ${ITEM_NAMES[d.item!] ?? d.item}`); p.batteries = this.inv.batteries; this.refreshPickups(); this.objectives.update(); if (d.item === 'radio') this.ui.toast('Рация найдена — нажми T, чтобы получить подсказку от диспетчера.', 4); if (d.item === 'map') this.ui.toast('Facility map acquired — press TAB.', 3.5); if (d.item === 'battery' && p.charge < 30) this.ui.toast('Батарея найдена — нажми R, чтобы заменить батарею фонаря.', 3); break; }
+      case 'pickup': { this.inv.add(d.item!, d.id); this.audio.play('pickup'); this.ui.toast(`Подобрано: ${ITEM_NAMES[d.item!] ?? d.item}`); p.batteries = this.inv.batteries; this.refreshPickups(); this.objectives.update(); if (d.item === 'radio') this.ui.toast('Рация найдена — нажми T, чтобы получить подсказку от диспетчера.', 4); if (d.item === 'map') this.ui.toast('Карта комплекса найдена — нажми TAB, чтобы открыть её.', 3.5); if (d.item === 'battery' && p.charge < 30) this.ui.toast('Батарея найдена — нажми R, чтобы заменить батарею фонаря.', 3); break; }
       case 'doc': { const doc = DOCS[d.doc!]; this.audio.play('paper'); this.enterUI(true); this.flags.set('read:' + d.doc); this.ui.doc(doc, () => { this.leaveUI(); this.objectives.update(); this.refreshPickups(); }); break; }
       case 'terminal': this.openTerminal(d); break;
       case 'container': this.useContainer(d); break;
@@ -461,7 +461,7 @@ export class GameController {
       W.blink.update(dt, p.running, false); if (this.hintCd > 0) this.hintCd -= dt;
       const lockInput = this.ui.isModal || this.fadeTarget > 0.5; if (!lockInput || true) p.update(dt, this.time);
     }
-    const room = W.level.roomAt(p.pos.x, p.pos.z); if (room && room !== this.lastRoom) { this.lastRoom = room; this.roomId = room.id; this.flags.set('visited:' + room.id); this.ui.setSector(room.sector === 'AB' ? 'SERVICE' : SECTOR_NAMES[room.sector]); }
+    const room = W.level.roomAt(p.pos.x, p.pos.z); if (room && room !== this.lastRoom) { this.lastRoom = room; this.roomId = room.id; this.flags.set('visited:' + room.id); this.ui.setSector(room.sector === 'AB' ? 'СЛУЖЕБНЫЙ СЕКТОР' : SECTOR_NAMES[room.sector]); }
     W.doors.update(dt, p.pos, W.ai.active ? W.ai.pos : null);
     this.visRoomT -= dt; if (this.visRoomT <= 0) { this.visRoomT = 0.25; W.lighting.setVisibleRooms(this.visibleRooms(room)); }
     W.lighting.update(dt, this.time, p.pos, room?.id, camPos); W.level.update(this.time);
