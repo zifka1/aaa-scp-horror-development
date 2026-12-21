@@ -51,6 +51,7 @@ export class PlayerController {
     this.flash = new THREE.SpotLight(0xfff0d8, 0, 40, 0.44, 0.62, 1.9);
     // The flashlight is attached to the camera and moves every frame. Rebuilding its shadow map
     // while turning creates visible shadow shimmer on door edges and glass; keep the beam shadow-free.
+    this.flash.map = this.beam;
     this.flash.castShadow = false;
     scene.add(this.flashRig); this.flashRig.add(this.flash); this.flashRig.add(this.flash.target); this.flash.target.position.set(0, 0, -5);
     this.led = new THREE.PointLight(0xaac8ff, 0.9, 5, 2); this.camera.add(this.led); this.led.position.set(0, 0.04, 0.05);
