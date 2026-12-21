@@ -81,6 +81,25 @@ export class UIManager {
     }
 
     const m = el('modal ' + cls);
+    if (cls === 'sw') {
+      m.style.position = 'absolute';
+      m.style.inset = '0';
+      m.style.display = 'flex';
+      m.style.alignItems = 'center';
+      m.style.justifyContent = 'center';
+      m.style.boxSizing = 'border-box';
+      m.style.padding = '16px';
+      m.style.overflow = 'auto';
+      m.style.background = 'rgba(0, 0, 0, 0.62)';
+      content.style.boxSizing = 'border-box';
+      content.style.display = 'block';
+      content.style.width = 'min(560px, calc(100vw - 32px))';
+      content.style.minWidth = 'min(300px, calc(100vw - 32px))';
+      content.style.maxWidth = '560px';
+      content.style.maxHeight = 'calc(100dvh - 32px)';
+      content.style.overflow = 'auto';
+      content.style.margin = 'auto';
+    }
     m.appendChild(content);
     this.root.appendChild(m);
     this.modal = m;
@@ -105,6 +124,25 @@ export class UIManager {
   switches(key: 'junction' | 'breakers', onApply: (pattern: string) => boolean, onClose: () => void) {
     const P = PUZZLES[key]; const st = P.labels.map(() => 0);
     const c = el('switches', `<h3>${P.title}</h3><div class="kp-h">${P.hint}</div><div class="sw-row">${P.labels.map((l, i) => `<div class="sw"><div class="sw-l">${l}</div><button data-i="${i}" class="sw-b"><i></i></button><div class="sw-s">ВНИЗ</div></div>`).join('')}</div><div class="sw-lamps">${P.labels.map(() => '<b></b>').join('')}</div><button class="apply">ПРИМЕНИТЬ</button><div class="kp-h msg"></div>`);
+    const row = c.querySelector('.sw-row') as HTMLElement;
+    const columns = 'repeat(auto-fit, minmax(48px, 1fr))';
+    row.style.display = 'grid';
+    row.style.gridTemplateColumns = columns;
+    row.style.gap = '12px';
+    row.style.width = '100%';
+    row.style.boxSizing = 'border-box';
+    row.querySelectorAll('.sw').forEach((item) => {
+      (item as HTMLElement).style.width = '100%';
+      (item as HTMLElement).style.minWidth = '0';
+      (item as HTMLElement).style.boxSizing = 'border-box';
+    });
+    const lamps = c.querySelector('.sw-lamps') as HTMLElement;
+    lamps.style.display = 'grid';
+    lamps.style.gridTemplateColumns = columns;
+    lamps.style.gap = '12px';
+    lamps.style.width = '100%';
+    lamps.style.boxSizing = 'border-box';
+    lamps.querySelectorAll('b').forEach((lamp) => { (lamp as HTMLElement).style.margin = '0 auto'; });
     const render = () => c.querySelectorAll('.sw').forEach((s, i) => { s.classList.toggle('up', !!st[i]); (s.querySelector('.sw-s') as HTMLElement).textContent = st[i] ? 'ВВЕРХ' : 'ВНИЗ'; });
     c.querySelectorAll('.sw-b').forEach((b) => b.addEventListener('click', () => { const i = +(b as HTMLElement).dataset.i!; st[i] ^= 1; render(); }));
     c.querySelector('.apply')!.addEventListener('click', () => { const ok = onApply(st.join('')); const lamps = c.querySelectorAll('.sw-lamps b'); const sol = (P as { solution: string }).solution; lamps.forEach((l, i) => l.className = st[i] === +sol[i] ? 'g' : 'r'); (c.querySelector('.msg') as HTMLElement).textContent = ok ? P.ok : 'ПОСЛЕДОВАТЕЛЬНОСТЬ НЕ ПРИНЯТА — индикаторы показывают, какие переключатели установлены верно.'; if (ok) setTimeout(() => this.closeModal(), 1400); });
