@@ -508,7 +508,7 @@ export class GameController {
       r.setRenderTarget(W.cctvRT); r.render(W.scene, cam); const buf = new Float32Array(w * h * 4); r.readRenderTargetPixels(W.cctvRT, 0, 0, w, h, buf); r.setRenderTarget(null);
       const ctx = this.ui.camCanvas.getContext('2d')!; const img = ctx.createImageData(w, h); const gain = 5.5; const flick = this.flags.has('cctvdown') ? 0 : 1;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = ((h - 1 - y) * w + x) * 4, d = (y * w + x) * 4; const l = (buf[s] * 0.3 + buf[s + 1] * 0.55 + buf[s + 2] * 0.15) * gain; const v = Math.min(1, Math.pow(Math.min(1, l), 0.5)) * 255 * flick + (Math.random() - 0.5) * 24; img.data[d] = v * 0.55; img.data[d + 1] = v; img.data[d + 2] = v * 0.62; img.data[d + 3] = 255; if (y % 3 === 0) { img.data[d] *= 0.7; img.data[d + 1] *= 0.7; img.data[d + 2] *= 0.7; } }
-      ctx.putImageData(img, 0, 0); ctx.fillStyle = '#9f9'; ctx.font = '12px monospace'; ctx.fillText('● REC', 12, 20);
+      ctx.putImageData(img, 0, 0); ctx.fillStyle = '#9f9'; ctx.font = '12px monospace'; ctx.fillText('● ЗАПИСЬ', 12, 20);
     } catch (e) { r.setRenderTarget(null); }
     r.toneMapping = prevT; W.lighting.global = prevSun;
   }
