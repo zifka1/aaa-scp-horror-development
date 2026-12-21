@@ -91,11 +91,14 @@ export class AudioManager {
   }
 
   /** build routing for a (possibly positional) one-shot */
-  private route(pos: THREE.Vector3 | undefined, vol: number): AudioNode {
+  private route(pos: THREE.Vector3 | undefined, vol: number, soundName = ''): AudioNode {
     const c = this.ctx; const g = c.createGain(); g.gain.value = vol;
     if (!pos) { g.connect(this.dry); const s = c.createGain(); s.gain.value = 0.12; g.connect(s); s.connect(this.wetS); return g; }
-    const ev = this.prop ? this.prop.evaluate(this.listener, pos, this.roomReverb) : { cutoff: 12000, gain: 1, wet: 0.3 };
-    const lp = this.filt('lowpass', ev.cutoff, 0.7); g.gain.value = vol * ev.gain; const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = 2.5; pn.rolloffFactor = 1.35; pn.maxDistance = 80;
+    const raw = this.prop ? this.prop.evaluate(this.listener, pos, this.roomReverb) : { cutoff: 12000, gain: 1, wet: 0.3 };
+    const creatureFoley = soundName === 'scp_step' || soundName === 'scp_move' || soundName === 'scp_stop';
+    // Heavy stone footsteps must remain identifiable through corridor walls and at longer range.
+    const ev = creatureFoley ? { cutoff: Math.max(650, raw.cutoff), gain: Math.max(0.78, raw.gain), wet: Math.max(0.22, raw.wet) } : raw;
+    const lp = this.filt('lowpass', ev.cutoff, 0.7); g.gain.value = vol * ev.gain; const pn = c.createPanner(); pn.panningModel = 'HRTF'; pn.distanceModel = 'inverse'; pn.refDistance = creatureFoley ? 3.5 : 2.5; pn.rolloffFactor = creatureFoley ? 0.68 : 1.35; pn.maxDistance = creatureFoley ? 110 : 80;
     pn.positionX.value = pos.x; pn.positionY.value = pos.y; pn.positionZ.value = pos.z; g.connect(lp); lp.connect(pn); pn.connect(this.dry);
     const w = c.createGain(); w.gain.value = ev.wet * 0.9; pn.connect(w); w.connect(this.wetS); const w2 = c.createGain(); w2.gain.value = ev.wet * this.roomReverb; pn.connect(w2); w2.connect(this.wetL);
     return g;
@@ -103,7 +106,7 @@ export class AudioManager {
 
   play(name: string, o: { pos?: THREE.Vector3; vol?: number; rate?: number } = {}) {
     if (!this.ready || this.busy > 40) return; const fn = SOUNDS[name]; if (!fn) return;
-    this.busy++; const out = this.route(o.pos, o.vol ?? 1); const d = fn(this, out, this.ctx.currentTime + 0.005, o.rate ?? 1 + rand(-0.06, 0.06));
+    this.busy++; const out = this.route(o.pos, o.vol ?? 1, name); const d = fn(this, out, this.ctx.currentTime + 0.005, o.rate ?? 1 + rand(-0.06, 0.06));
     setTimeout(() => { this.busy--; try { out.disconnect(); } catch { /* */ } }, (d + 1.2) * 1000);
   }
   /** Radio / PA transmission: formant babble through narrow-band + distortion + dropouts. Returns duration (s). */
@@ -154,12 +157,13 @@ const SOUNDS: Record<string, SoundFn> = {
   lever: (A, o, t) => { burst(A, o, t, 'bandpass', 800, 2, 0.002, 0.2, 0.5); thump(A, o, t, 90, 40, 0.3, 0.9); tone(A, o, t + 0.05, 300, 0.2, 0.08, 'sawtooth', 200); return 0.6; },
   key_tick: (A, o, t) => { burst(A, o, t, 'highpass', 4000, 1, 0.001, 0.015, 0.25); return 0.1; },
   scp_step: (A, o, t, r) => {
-    // Deep stone-on-concrete impact with a short gritty shuffle after the heel lands.
-    thump(A, o, t, 54 * r, 27 * r, 0.24, 0.95);
-    burst(A, o, t, 'lowpass', 210 * r, 1.1, 0.003, 0.2, 0.7, 'b');
-    burst(A, o, t + 0.018, 'bandpass', 680 * r, 1.7, 0.002, 0.12, 0.28);
-    thump(A, o, t + 0.03, 92 * r, 48 * r, 0.09, 0.32);
-    return 0.34;
+    // Layered heavy stone footfall: sub-bass body, mid-range impact and a short concrete scrape.
+    thump(A, o, t, 49 * r, 25 * r, 0.32, 1.25);
+    burst(A, o, t, 'lowpass', 165 * r, 0.9, 0.002, 0.27, 1.0, 'b');
+    burst(A, o, t + 0.012, 'bandpass', 390 * r, 1.1, 0.002, 0.16, 0.62);
+    burst(A, o, t + 0.025, 'bandpass', 1050 * r, 1.4, 0.001, 0.075, 0.28);
+    thump(A, o, t + 0.045, 78 * r, 40 * r, 0.13, 0.62);
+    return 0.43;
   },
   scp_move: (A, o, t, r) => {
     const n = A.noise('w'); const b = A.filt('bandpass', 380 * r, 2.2); b.frequency.exponentialRampToValueAtTime(1100 * r, t + 0.32); const am = A.gain(0.5); const lf = A.osc('square', 28 * r); const lg = A.gain(0.5); lf.connect(lg); lg.connect(am.gain);
