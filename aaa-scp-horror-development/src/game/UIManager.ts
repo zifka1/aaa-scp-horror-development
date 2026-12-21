@@ -68,13 +68,17 @@ export class UIManager {
 
   /* ---------------- modals ---------------- */
   get isModal() { return !!this.modal; }
-  open(content: HTMLElement, cls: string, onClose?: () => void) {
-    // Replace the visible modal without firing its close callback. In
-    // particular, Settings replaces Pause; it must not invoke Resume.
-    this.modal?.remove();
-    this.modal = null;
-    this.modalClose = undefined;
-    this.camCanvas = undefined;
+  open(content: HTMLElement, cls: string, onClose?: () => void, replaceCurrent = false) {
+    // Settings replaces Pause without invoking Pause's Resume callback.
+    // Other modal transitions retain the normal close-callback behavior.
+    if (replaceCurrent) {
+      this.modal?.remove();
+      this.modal = null;
+      this.modalClose = undefined;
+      this.camCanvas = undefined;
+    } else {
+      this.closeModal();
+    }
 
     const m = el('modal ' + cls);
     m.appendChild(content);
@@ -150,7 +154,7 @@ export class UIManager {
       <label>Bodycam effects <input id="s-fx" type="range" min="0" max="1.5" step="0.05" value="${s.bodycamFx}"></label>
       <label>Invert Y <input id="s-inv" type="checkbox" ${s.invertY ? 'checked' : ''}></label><button data-a="c">DONE</button>`);
     const upd = () => { onChange({ quality: (c.querySelector('#s-q') as HTMLSelectElement).value as Quality, sensitivity: +(c.querySelector('#s-sens') as HTMLInputElement).value, volume: +(c.querySelector('#s-vol') as HTMLInputElement).value, fov: +(c.querySelector('#s-fov') as HTMLInputElement).value, bob: +(c.querySelector('#s-bob') as HTMLInputElement).value, bodycamFx: +(c.querySelector('#s-fx') as HTMLInputElement).value, invertY: (c.querySelector('#s-inv') as HTMLInputElement).checked }); };
-    c.querySelectorAll('input,select').forEach((i) => i.addEventListener('input', upd)); c.querySelector('[data-a=c]')!.addEventListener('click', () => this.closeModal()); this.open(c, 'set', onClose);
+    c.querySelectorAll('input,select').forEach((i) => i.addEventListener('input', upd)); c.querySelector('[data-a=c]')!.addEventListener('click', () => this.closeModal()); this.open(c, 'set', onClose, ingame);
   }
   credits(onClose: () => void) {
     const c = el('credits', `<h3>CREDITS</h3><p>SCP: BREACH PROTOCOL — a fan survival-horror built with TypeScript, Three.js and Web Audio.</p><p>SCP-173 — "The Sculpture" — original concept by Moto42, from the SCP Foundation wiki (CC BY-SA 3.0). Model, textures, audio and AI in this project are procedural.</p><p>All surfaces are synthesised at load time (PBR albedo/normal/AO/roughness); all sounds are generated live.</p><button data-a="c">BACK</button>`);
