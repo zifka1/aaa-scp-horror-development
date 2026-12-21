@@ -235,7 +235,7 @@ export class PlayerController {
 
     // Two articulated trouser legs. Each thigh and shin pivots independently for alternating steps.
     const buildLeg = (upper: THREE.Group, lower: THREE.Group, side: number) => {
-      upper.position.set(side * 0.17, 0.57, -0.045);
+      upper.position.set(side * 0.17, 0.80, -0.045);
       this.bodyRig.add(upper);
       this.addViewLimb(upper, pants, [0, 0, 0], [0, -0.32, -0.025], 0.105, 0.092);
       this.addViewSphere(upper, pantsLight, [side * 0.025, -0.15, -0.055], [0.085, 0.18, 0.075]);
