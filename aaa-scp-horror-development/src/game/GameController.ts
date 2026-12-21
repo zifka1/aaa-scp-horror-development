@@ -49,16 +49,29 @@ export class GameController {
   private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
   private readonly handleCanvasClick = () => this.relock();
   private readonly handlePointerLockChange = () => this.onLockChange();
+  private readonly handlePointerLockError = () => {
+    if (this.state === 'playing' && !this.ui.isModal) this.showPointerPrompt();
+  };
+  private pointerOverlay!: HTMLButtonElement;
 
   constructor(private container: HTMLElement) {
     this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; container.appendChild(this.canvas);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.ui = new UIManager(container); this.audio.volume = this.settings.volume;
+    this.ui = new UIManager(container);
+    this.pointerOverlay = document.createElement('button');
+    this.pointerOverlay.type = 'button';
+    this.pointerOverlay.className = 'pointer-resume';
+    this.pointerOverlay.textContent = 'CLICK TO RESUME MOUSE';
+    this.pointerOverlay.style.cssText = 'position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;background:rgba(8,16,11,.94);border:1px solid #8da995;color:#dce9dc;font:12px Consolas,monospace;letter-spacing:2px;cursor:pointer;pointer-events:auto;display:none;';
+    this.pointerOverlay.addEventListener('click', this.handleCanvasClick);
+    this.ui.root.appendChild(this.pointerOverlay);
+    this.audio.volume = this.settings.volume;
     this.api = this.makeApi();
     window.addEventListener('resize', this.handleResize);
     document.addEventListener('keydown', this.handleKeyDown);
     this.canvas.addEventListener('click', this.handleCanvasClick);
     document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.addEventListener('pointerlockerror', this.handlePointerLockError);
     (window as any).__scp = this; this.showMenu();
   }
 
@@ -105,7 +118,11 @@ export class GameController {
     if (data && data.scp) { /* the checkpoint event re-spawns the sculpture */ W.ai.aggression = data.aggr * 0.7; }
     this.ui.clearScreen(); this.ui.showHud(true); this.state = 'playing'; this.fade = 1; this.fadeTarget = 0; p.enabled = true; this.last = performance.now(); this.hintCd = 0;
     this.ui.setObjective(this.objectives.current?.text ?? ''); this.ui.objective(this.objectives.current?.text ?? '', this.objectives.chapter);
-    try { (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* needs gesture */ } if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
+    // Material loading above is asynchronous, so the original menu click may
+    // no longer grant user activation. Ask for a fresh click instead.
+    this.pointerPending = true;
+    this.showPointerPrompt();
+    if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
     if (mode === 'new') this.ui.toast('You wake up on the floor. The bodycam is recording.', 5);
   }
 
@@ -161,7 +178,10 @@ export class GameController {
     window.removeEventListener('resize', this.handleResize);
     document.removeEventListener('keydown', this.handleKeyDown);
     document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.removeEventListener('pointerlockerror', this.handlePointerLockError);
     this.canvas.removeEventListener('click', this.handleCanvasClick);
+    this.pointerOverlay?.removeEventListener('click', this.handleCanvasClick);
+    this.pointerOverlay?.remove();
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
 
     // Do not run modal close callbacks while React is unmounting the game.
@@ -234,26 +254,59 @@ export class GameController {
     if (e.code === 'Tab') { e.preventDefault(); this.openMap(); } if (e.code === 'KeyT') this.radioHint();
     if (e.code === 'KeyV') this.ui.debug(this.ui.debug.length ? '' : '');
   }
+  private showPointerPrompt() {
+    if (!this.pointerOverlay) return;
+    const shouldShow = this.state === 'playing' && !this.ui.isModal &&
+      document.pointerLockElement !== this.canvas;
+    this.pointerOverlay.style.display = shouldShow ? 'block' : 'none';
+  }
+
   private onLockChange() {
     const locked = document.pointerLockElement === this.canvas;
-    if (!locked && this.state === 'playing' && !this.ui.isModal && !this.pointerPending) this.pause();
-    this.pointerPending = false;
+    if (locked) {
+      this.pointerPending = false;
+      this.showPointerPrompt();
+      return;
+    }
+    if (this.state === 'playing' && !this.ui.isModal) {
+      if (!this.pointerPending) this.pause();
+      else this.showPointerPrompt();
+    } else {
+      this.showPointerPrompt();
+    }
   }
-  private relock() { if (this.state === 'playing' && !this.ui.isModal && document.pointerLockElement !== this.canvas) try { (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* */ } }
-  private enterUI() { this.pointerPending = true; if (document.pointerLockElement) document.exitPointerLock(); }
-  private leaveUI() {
-    if (this.state !== 'playing') return;
+
+  private relock() {
+    if (this.state !== 'playing' || this.ui.isModal ||
+        document.pointerLockElement === this.canvas) return;
     this.pointerPending = true;
     try {
+      // This is called directly by a real user click (canvas or prompt button).
       const request = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
       request?.catch?.(() => {
-        this.pointerPending = false;
-        this.ui.toast('Click the screen to resume mouse control.', 3);
+        this.pointerPending = true;
+        this.showPointerPrompt();
+        this.ui.toast('Browser blocked mouse capture. Click the button again.', 3);
       });
     } catch {
-      this.pointerPending = false;
-      this.ui.toast('Click the screen to resume mouse control.', 3);
+      this.pointerPending = true;
+      this.showPointerPrompt();
+      this.ui.toast('Mouse capture failed. Click the button again.', 3);
     }
+  }
+
+  private enterUI() {
+    this.pointerPending = true;
+    this.showPointerPrompt();
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  private leaveUI() {
+    if (this.state !== 'playing') return;
+    // Do not request Pointer Lock from a keyboard callback. Browsers may
+    // reject that request because it is not a trusted pointer gesture.
+    this.pointerPending = true;
+    this.showPointerPrompt();
   }
   private showPauseMenu() {
     const m = Math.floor(this.elapsed / 60);
