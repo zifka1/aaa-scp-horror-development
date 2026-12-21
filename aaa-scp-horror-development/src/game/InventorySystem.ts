@@ -1,6 +1,6 @@
 import type { Flags } from './state';
 
-export const ITEM_NAMES: Record<string, string> = { card1: 'Level-1 Keycard', card2: 'Level-2 Keycard', card3: 'Level-3 Keycard', card4: 'Level-4 Keycard', battery: 'Battery', fuse: 'Heavy-Duty Fuse', crowbar: 'Crowbar', radio: 'Handheld Radio', map: 'Facility Map', evackey: 'Evacuation Gate Key' };
+export const ITEM_NAMES: Record<string, string> = { card1: 'Карта доступа 1-го уровня', card2: 'Карта доступа 2-го уровня', card3: 'Карта доступа 3-го уровня', card4: 'Карта доступа 4-го уровня', battery: 'Батарея', fuse: 'Силовой предохранитель', crowbar: 'Лом', radio: 'Портативная рация', map: 'Карта комплекса', evackey: 'Ключ от эвакуационных ворот' };
 
 /** Inventory is derived from flags (so checkpoints restore it exactly); batteries are the only stored counter. */
 export class InventorySystem {
@@ -20,6 +20,6 @@ export class InventorySystem {
   useFuse() { if (this.fuses > 0) { this.fuses--; return true; } return false; }
   list(): string[] {
     const out: string[] = []; for (let l = 1; l <= 4; l++) if (this.flags.has('item:card' + l)) out.push(ITEM_NAMES['card' + l]);
-    for (const k of ['crowbar', 'radio', 'map', 'evackey']) if (this.flags.has('item:' + k)) out.push(ITEM_NAMES[k]); if (this.fuses > 0) out.push(`Fuse ×${this.fuses}`); return out;
+    for (const k of ['crowbar', 'radio', 'map', 'evackey']) if (this.flags.has('item:' + k)) out.push(ITEM_NAMES[k]); if (this.fuses > 0) out.push(`Предохранитель ×${this.fuses}`); return out;
   }
 }

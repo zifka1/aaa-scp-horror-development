@@ -40,7 +40,7 @@ export const HANDLERS: Record<string, (g: GameAPI) => void> = {
     g.after(2.4, () => { g.sfx('bang', V(145, 2, 62), 1.1); g.lighting.flickerRoom('C_main', 2); }); g.after(3.4, () => { g.blackout(0.8); g.spawnScp(145, 58, 0.55); g.ai.face(145, 78); g.ai.hold = 3; });
   },
   ev_spine: (g) => { g.radio(SUBS.control[0], SUBS.control[1]); g.lighting.flickerRoom('C_main', 1.2); },
-  ev_obs_glass: (g) => { g.lighting.flickerRoom('C_obs', 1); g.blackout(0.5); g.after(0.25, () => { g.placeScp(158.5, 99.5, true); g.ai.face(g.player.pos.x, g.player.pos.z); g.ai.hold = 3; }); g.after(1.4, () => g.sub('', 'In the empty cell, in the middle of the chamber, stands the statue. Facing the glass. Facing you.', 6)); },
+  ev_obs_glass: (g) => { g.lighting.flickerRoom('C_obs', 1); g.blackout(0.5); g.after(0.25, () => { g.placeScp(158.5, 99.5, true); g.ai.face(g.player.pos.x, g.player.pos.z); g.ai.hold = 3; }); g.after(1.4, () => g.sub('', 'В пустой камере, посреди помещения, стоит статуя. Она смотрит на стекло. На тебя.', 6)); },
   ev_tech_dark: (g) => { g.lighting.killNear(V(136, 2.5, 57), 6, false); g.sfx('zap', V(136, 2, 57), 1); },
   ev_gen_intro: (g) => {
     g.checkpoint('engineering'); g.flags.set('inD'); g.ai.aggression = 0.75; g.sfx('klaxon', V(200, 4, 60), 0.7); g.ai.despawn();
@@ -73,7 +73,7 @@ export class EventManager {
     const g = this.g; const r = Math.random(); const room = g.playerRoom(); void room;
     if (r < 0.28) { g.sfx('bang', V(p.x + rand(-18, 18), 1.5, p.z + rand(-18, 18)), 1); }
     else if (r < 0.5) { g.lighting.flickerNear(p, 9, 1.6); g.sfx('zap', V(p.x + 2, 2.5, p.z), 0.6); }
-    else if (r < 0.62 && this.paCount < 3) { this.paCount++; g.pa(['ATTENTION. ALL PERSONNEL. REMAIN. CALM.', 'CONTAINMENT BREACH. SECTOR. C. EVACUATE.', 'DO NOT. LOOK. AWAY.'][this.paCount - 1]); }
+    else if (r < 0.62 && this.paCount < 3) { this.paCount++; g.pa(['ВНИМАНИЕ. ВСЕМУ ПЕРСОНАЛУ. СОХРАНЯТЬ. СПОКОЙСТВИЕ.', 'НАРУШЕНИЕ. СОДЕРЖАНИЯ. СЕКТОР C. ЭВАКУИРОВАТЬСЯ.', 'НЕ. ОТВОДИТЬ. ВЗГЛЯД.'][this.paCount - 1]); }
     else if (r < 0.74) { g.sfx('siren_far', V(p.x + 30, 3, p.z), 0.9); }
     else if (r < 0.86) { // an automatic door nearby opens on its own
       const cand = g.doors.doors.filter((d) => d.root.parent && !d.broken && d.target < 0.5 && (d.def.kind === 'slide') && !d.def.lock && d.pos.distanceTo(p) < 26 && d.pos.distanceTo(p) > 8);
