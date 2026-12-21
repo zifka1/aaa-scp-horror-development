@@ -16,6 +16,21 @@ export class PlayerController {
   camera: THREE.PerspectiveCamera; sens = 1; invertY = false; bob = 1; shake = 0; impulse = 0;
   private phase = 0; private lastStep = 0; private t = 0; private mx = 0; private my = 0; private tmpQ = new THREE.Quaternion(); private tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
   onStep?: (run: boolean, crouch: boolean) => void;
+  private inputDom: HTMLElement | null = null;
+  private readonly handleKeyDown = (e: KeyboardEvent) => {
+    if (e.repeat) return;
+    this.keys.add(e.code);
+    if (e.code === 'KeyC') this.wantCrouch = !this.wantCrouch;
+    if (e.code === 'KeyF' && this.enabled) this.toggleFlash();
+  };
+  private readonly handleKeyUp = (e: KeyboardEvent) => this.keys.delete(e.code);
+  private readonly handleMouseMove = (e: MouseEvent) => {
+    if (this.locked && this.enabled) { this.mx += e.movementX; this.my += e.movementY; }
+  };
+  private readonly handlePointerLockChange = () => {
+    this.locked = !!this.inputDom && document.pointerLockElement === this.inputDom;
+  };
+  private readonly handleWindowBlur = () => this.keys.clear();
   // flashlight
   flash: THREE.SpotLight; flashOn = false; charge = 100; private flashRig = new THREE.Object3D(); private flashQ = new THREE.Quaternion(); private led: THREE.PointLight; flashFlicker = 0; reloading = 0; batteries = 0; onReload?: () => void; onFlashClick?: () => void;
   private beam: THREE.CanvasTexture;
@@ -47,11 +62,25 @@ export class PlayerController {
   get forward() { return new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
 
   bind(dom: HTMLElement) {
-    document.addEventListener('keydown', (e) => { if (e.repeat) return; this.keys.add(e.code); if (e.code === 'KeyC') this.wantCrouch = !this.wantCrouch; if (e.code === 'KeyF' && this.enabled) this.toggleFlash(); });
-    document.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    document.addEventListener('mousemove', (e) => { if (this.locked && this.enabled) { this.mx += e.movementX; this.my += e.movementY; } });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === dom; });
-    window.addEventListener('blur', () => this.keys.clear());
+    this.unbind();
+    this.inputDom = dom;
+    document.addEventListener('keydown', this.handleKeyDown);
+    document.addEventListener('keyup', this.handleKeyUp);
+    document.addEventListener('mousemove', this.handleMouseMove);
+    document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    window.addEventListener('blur', this.handleWindowBlur);
+  }
+
+  private unbind() {
+    document.removeEventListener('keydown', this.handleKeyDown);
+    document.removeEventListener('keyup', this.handleKeyUp);
+    document.removeEventListener('mousemove', this.handleMouseMove);
+    document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
+    window.removeEventListener('blur', this.handleWindowBlur);
+    this.inputDom = null;
+    this.locked = false;
+    this.keys.clear();
+    this.mx = this.my = 0;
   }
   toggleFlash() { if (this.reloading > 0) return; if (this.charge <= 0 && !this.flashOn) { this.onFlashClick?.(); return; } this.flashOn = !this.flashOn; this.onFlashClick?.(); }
   swapBattery(): boolean { if (this.batteries <= 0 || this.charge > 85 || this.reloading > 0) return false; this.reloading = 1.4; this.onReload?.(); return true; }
@@ -131,5 +160,12 @@ export class PlayerController {
   }
   revive() { this.dead = false; this.deathT = 0; this.camYaw = this.yaw; this.camPitch = this.pitch; this.vel.set(0, 0, 0); this.crouch = 0; this.wantCrouch = false; }
   nudge(a = 1) { this.impulse = Math.min(1.5, this.impulse + a); }
-  dispose() { this.beam.dispose(); this.coneMat.dispose(); this.cone.geometry.dispose(); this.camera.removeFromParent(); this.flashRig.removeFromParent(); }
+  dispose() {
+    this.unbind();
+    this.beam.dispose();
+    this.coneMat.dispose();
+    this.cone.geometry.dispose();
+    this.camera.removeFromParent();
+    this.flashRig.removeFromParent();
+  }
 }
