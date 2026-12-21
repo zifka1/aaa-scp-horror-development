@@ -91,7 +91,7 @@ export class DoorSystem {
         const panelW = Math.max(0.2, w / 2 - 0.02);
         for (const s of [-1, 1]) {
           const p = new THREE.Group();
-          p.position.set(s * (w / 4 - 0.02), 0, 0);
+          p.position.set(s * panelW / 2, 0, 0);
           p.userData.s = s;
           mover(p);
           M(mat, panelW, h, 0.06, 0, h / 2, 0, p);
@@ -126,7 +126,7 @@ export class DoorSystem {
     const def = d.def; const w = def.w; const e = d.open * d.open * (3 - 2 * d.open); // smoothstep
     if (def.kind === 'manual' || def.kind === 'hatch') { d.movers[0].rotation.y = d.dir * e * (def.kind === 'hatch' ? 1.9 : 1.75); }
     else if (def.kind === 'blast') { d.movers[0].position.x = e * (w + 0.15); }
-    else if (def.kind === 'slide' || def.kind === 'elevator') { for (const m of d.movers) { const s = m.userData.s as number; m.position.x = s * (w / 4 - 0.02 + e * (w / 2 - 0.02)); } }
+    else if (def.kind === 'slide' || def.kind === 'elevator') { for (const m of d.movers) { const s = m.userData.s as number; m.position.x = s * (w / 4 - 0.01 + e * (w / 2 - 0.02)); } }
     if (d.collider) d.collider.enabled = d.open < 0.55;
   }
 
