@@ -103,8 +103,8 @@ D({ id: 'd_lounge_off', wall: 'v', c: 16, at: 12, w: 1.1, kind: 'manual' });
 D({ id: 'd_office', wall: 'h', c: 18, at: 22, w: 1.1, kind: 'manual' });
 D({ id: 'd_office_meet', wall: 'v', c: 28, at: 13, w: 1.1, kind: 'manual' });
 D({ id: 'd_meeting', wall: 'h', c: 18, at: 33, w: 1.1, kind: 'manual' });
-D({ id: 'd_meet_dir', wall: 'v', c: 38, at: 14, w: 1.1, kind: 'manual', lock: { type: 'flag', flag: 'accessRestored', msg: 'ELECTRONIC LOCK ENGAGED — КОНТРОЛЬ ДОСТУПА OFFLINE' } });
-D({ id: 'd_director', wall: 'h', c: 18, at: 44, w: 1.1, kind: 'manual', lock: { type: 'flag', flag: 'accessRestored', msg: 'ELECTRONIC LOCK ENGAGED — КОНТРОЛЬ ДОСТУПА OFFLINE' } });
+D({ id: 'd_meet_dir', wall: 'v', c: 38, at: 14, w: 1.1, kind: 'manual', lock: { type: 'flag', flag: 'accessRestored', msg: 'ЭЛЕКТРОННЫЙ ЗАМОК ВКЛЮЧЁН — КОНТРОЛЬ ДОСТУПА НЕ РАБОТАЕТ' } });
+D({ id: 'd_director', wall: 'h', c: 18, at: 44, w: 1.1, kind: 'manual', lock: { type: 'flag', flag: 'accessRestored', msg: 'ЭЛЕКТРОННЫЙ ЗАМОК ВКЛЮЧЁН — КОНТРОЛЬ ДОСТУПА НЕ РАБОТАЕТ' } });
 D({ id: 'd_recep', wall: 'h', c: 22, at: 13, w: 4, kind: 'open' });
 D({ id: 'd_archive', wall: 'h', c: 22, at: 29, w: 1.2, kind: 'slide', lock: { type: 'card', level: 1 } });
 D({ id: 'd_server', wall: 'h', c: 22, at: 41, w: 1.2, kind: 'slide', lock: { type: 'card', level: 1 } });
@@ -459,7 +459,7 @@ P('D_gen', 'pillar', 190.0, 62.0, 0, { h: 9 }); P('D_gen', 'pillar', 206.0, 62.0
 P('D_gen', 'crate', 214.8, 60.0); P('D_gen', 'crate', 214.8, 61.0); P('D_gen', 'barrel', 183.0, 66.0, 0, { color: 'redM' }); P('D_gen', 'body', 199.0, 69.0, 0, { suit: 'uniform' }); P('D_gen', 'cart', 211.0, 76.0, 0); P('D_gen', 'toolbench', 202.0, 45.0, 2); props.pop();
 P('D_gen', 'fan', 199.0, 62.5, 0); props.pop();
 W('D_gen', 'panel', 'N', 202.0, 1.2, { screen: 'A' }); W('D_gen', 'pipe', 'N', 190, 4.5, { len: 8 }); W('D_gen', 'pipe', 'S', 200, 4.5, { len: 10 }); W('D_gen', 'cabletray', 'S', 190, 5.2, { len: 8 }); W('D_gen', 'extinguisher', 'W', 76.0, 1.0); W('D_gen', 'extinguisher', 'E', 80.0, 1.0); W('D_gen', 'cctv', 'W', 56, 6.0); W('D_gen', 'cctv', 'E', 74, 6.0); W('D_gen', 'fusebox', 'W', 60, 1.2);
-DC('D_gen', 'sign', 'W', 72, 5.0, 3.2, 0.9, 'ГЛАВНЫЙ МАШИННЫЙ ЗАЛ'); DC('D_gen', 'warning', 'floor', 202, 68, 16, 0.7, 'ОПАСНО — ROTATING MACHINERY'); DC('D_gen', 'blood', 'floor', 199, 69, 3, 3); DC('D_gen', 'scorch', 'N', 190, 2.0, 3.5, 3.5); DC('D_gen', 'water', 'floor', 192, 66, 4, 4); DC('D_gen', 'crack', 'floor', 204, 68, 4, 4); DC('D_gen', 'stain', 'floor', 212, 80, 5, 5);
+DC('D_gen', 'sign', 'W', 72, 5.0, 3.2, 0.9, 'ГЛАВНЫЙ МАШИННЫЙ ЗАЛ'); DC('D_gen', 'warning', 'floor', 202, 68, 16, 0.7, 'ОПАСНО — ВРАЩАЮЩИЕСЯ МЕХАНИЗМЫ'); DC('D_gen', 'blood', 'floor', 199, 69, 3, 3); DC('D_gen', 'scorch', 'N', 190, 2.0, 3.5, 3.5); DC('D_gen', 'water', 'floor', 192, 66, 4, 4); DC('D_gen', 'crack', 'floor', 204, 68, 4, 4); DC('D_gen', 'stain', 'floor', 212, 80, 5, 5);
 I({ id: 'fuse_slot_1', type: 'button', room: 'D_gen', x: 202.0, y: 1.5, z: 44.62, action: 'fuse_slot', label: 'Разъём предохранителя генератора 1', flag: 'fuse1In' });
 I({ id: 'fuse_slot_2', type: 'button', room: 'D_gen', x: 203.0, y: 1.5, z: 44.62, action: 'fuse_slot', label: 'Разъём предохранителя генератора 2', flag: 'fuse2In' });
 I({ id: 'fuse_slot_3', type: 'button', room: 'D_gen', x: 204.0, y: 1.5, z: 44.62, action: 'fuse_slot', label: 'Разъём предохранителя генератора 3', flag: 'fuse3In' });
@@ -470,7 +470,7 @@ for (const [x, z] of [[190, 56], [206, 56], [190, 80], [206, 80], [198, 68]]) LT
 
 for (let i = 0; i < 3; i++) P('D_switch', 'switchgear', 219.5 + i * 1.2, 44.65, 2); P('D_switch', 'switchgear', 229.0, 44.65, 2, { fault: true }); P('D_switch', 'transformer', 225.0, 56.0, 0); P('D_switch', 'cablereel', 218.0, 57.5, 0); P('D_switch', 'cart', 222.0, 51.0, 1); P('D_switch', 'barrel', 231.5, 52.0, 0, { color: 'rustM' }); P('D_switch', 'body', 227.5, 49.5, 0, { suit: 'uniform' });
 W('D_switch', 'panel', 'E', 52.0, 1.3, { screen: 'A' }); W('D_switch', 'fusebox', 'W', 48.0, 1.2, { empty: false }); W('D_switch', 'cabletray', 'S', 224, 2.9, { len: 8 }); W('D_switch', 'extinguisher', 'W', 57.0, 1.0);
-DC('D_switch', 'warning', 'floor', 222.5, 47.5, 12, 0.6, 'ВЫСОКОЕ НАПРЯЖЕНИЕ — AUTHORISED'); DC('D_switch', 'scorch', 'N', 224, 1.8, 3, 3); DC('D_switch', 'blood', 'floor', 227.5, 49.5, 2.4, 2.4); DC('D_switch', 'sign', 'E', 47, 2.4, 1.2, 0.35, 'БЛОК ВЫКЛЮЧАТЕЛЕЙ B');
+DC('D_switch', 'warning', 'floor', 222.5, 47.5, 12, 0.6, 'ВЫСОКОЕ НАПРЯЖЕНИЕ — ТОЛЬКО ДЛЯ ДОПУЩЕННЫХ'); DC('D_switch', 'scorch', 'N', 224, 1.8, 3, 3); DC('D_switch', 'blood', 'floor', 227.5, 49.5, 2.4, 2.4); DC('D_switch', 'sign', 'E', 47, 2.4, 1.2, 0.35, 'БЛОК ВЫКЛЮЧАТЕЛЕЙ B');
 I({ id: 'pz_breakers', type: 'puzzle', room: 'D_switch', x: 231.62, y: 1.5, z: 52.0, puzzle: 'breakers', label: 'Главный блок выключателей', r: 3 });
 I({ id: 'i_startup_seq', type: 'doc', room: 'D_switch', x: 222.0, y: 0.92, z: 51.0, doc: 'startup_seq' });
 I({ id: 'bat_switch', type: 'pickup', room: 'D_switch', x: 218.0, y: 0.62, z: 57.5, item: 'battery', visual: 'battery', label: 'Батарея' });
