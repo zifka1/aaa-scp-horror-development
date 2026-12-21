@@ -6,7 +6,7 @@ export default function App() {
   useEffect(() => {
     if (!host.current) return;
     const g = new GameController(host.current);
-    return () => { (window as any).__scp = undefined; void g; };
+    return () => g.dispose();
   }, []);
   return <div ref={host} className="game-host" />;
 }

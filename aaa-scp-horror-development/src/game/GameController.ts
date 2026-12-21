@@ -41,30 +41,56 @@ export class GameController {
   settings = loadSettings(); renderer: THREE.WebGLRenderer; canvas: HTMLCanvasElement; ui: UIManager; audio = new AudioManager(); save = new SaveSystem(); flags = new Flags(); inv = new InventorySystem(this.flags); objectives = new ObjectiveManager(this.flags);
   mats: MaterialLibrary | null = null; matsQuality = ''; W!: WorldRT; state: 'menu' | 'loading' | 'playing' | 'paused' | 'dying' | 'dead' | 'ended' = 'menu';
   private time = 0; private elapsed = 0; private last = 0; private deathT = 0; private deaths = 0; private target: Target | null = null; private terminalOpen = false; private activeCam: string | null = null; private camT = 0; private hintCd = 0;
-  private visRoomT = 0; private roomId = ''; private lastCp = ''; private fade = 0; private fadeTarget = 0; private shakeA = 0; private ending = false; private flashTimers: Array<{ t: number; fn: () => void }> = []; private running = false; private pointerPending = false; private lastRoom?: RoomDef;
+  private visRoomT = 0; private roomId = ''; private lastCp = ''; private fade = 0; private fadeTarget = 0; private shakeA = 0; private ending = false; private flashTimers: Array<{ t: number; fn: () => void }> = []; private running = false; private lastRoom?: RoomDef;
   private api: GameAPI;
-
+  private disposed = false;
+  private frameId = 0;
+  private readonly handleResize = () => this.resize();
+  private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
   constructor(private container: HTMLElement) {
     this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; container.appendChild(this.canvas);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.ui = new UIManager(container); this.audio.volume = this.settings.volume;
+    this.ui = new UIManager(container);
+    this.audio.volume = this.settings.volume;
     this.api = this.makeApi();
-    window.addEventListener('resize', () => this.resize()); document.addEventListener('keydown', (e) => this.onKey(e)); this.canvas.addEventListener('click', () => this.relock());
-    document.addEventListener('pointerlockchange', () => this.onLockChange());
+    window.addEventListener('resize', this.handleResize);
+    document.addEventListener('keydown', this.handleKeyDown);
+
     (window as any).__scp = this; this.showMenu();
   }
 
   /* ---------------------------------------------------------------- menu & lifecycle ---------------------------------------------------------------- */
   showMenu() {
-    this.state = 'menu'; this.ui.showHud(false); this.ui.closeModal(); if (document.pointerLockElement) document.exitPointerLock();
+    this.state = 'menu';
+    this.ui.showHud(false); this.ui.closeModal();
     this.ui.menu(this.save.has(), { onNew: () => this.start('new'), onContinue: () => this.start('continue'), onSettings: () => this.openSettings(false), onCredits: () => this.ui.credits(() => { /* */ }) });
   }
   openSettings(ingame: boolean) {
-    this.ui.settings(this.settings, (s) => { this.settings = s; saveSettings(s); this.audio.setVolume(s.volume); if (this.W) { this.W.player.sens = s.sensitivity; this.W.player.bob = s.bob; this.W.player.invertY = s.invertY; this.W.player.setFov(s.fov); this.W.post.set({ fx: s.bodycamFx }); } }, () => { if (ingame) this.pause(); }, ingame);
+    this.ui.settings(
+      this.settings,
+      (s) => {
+        this.settings = s;
+        saveSettings(s);
+        this.audio.setVolume(s.volume);
+        if (this.W) {
+          this.W.player.sens = s.sensitivity;
+          this.W.player.bob = s.bob;
+          this.W.player.invertY = s.invertY;
+          this.W.player.setFov(s.fov);
+          this.W.post.set({ fx: s.bodycamFx });
+        }
+      },
+      () => {
+        // Settings opened from the pause menu must return to that menu,
+        // not resume (or re-pause) the game as a side effect.
+        if (ingame && this.state === 'paused') this.showPauseMenu();
+      },
+      ingame,
+    );
   }
 
   async start(mode: 'new' | 'continue' | 'retry') {
-    if (this.state === 'loading') return; this.state = 'loading'; this.audio.init(); this.ui.closeModal();
+    if (this.disposed || this.state === 'loading') return; this.state = 'loading'; this.audio.init(); this.ui.closeModal();
     const q = QUALITY[this.settings.quality];
     if (!this.mats || this.matsQuality !== this.settings.quality) { this.mats?.dispose(); this.mats = new MaterialLibrary(); this.matsQuality = this.settings.quality; await this.mats.load(q, (p, l) => this.ui.loading(p * 0.8, l)); }
     this.ui.loading(0.82, 'Assembling facility geometry…'); await new Promise((r) => setTimeout(r, 20));
@@ -77,7 +103,8 @@ export class GameController {
     if (data && data.scp) { /* the checkpoint event re-spawns the sculpture */ W.ai.aggression = data.aggr * 0.7; }
     this.ui.clearScreen(); this.ui.showHud(true); this.state = 'playing'; this.fade = 1; this.fadeTarget = 0; p.enabled = true; this.last = performance.now(); this.hintCd = 0;
     this.ui.setObjective(this.objectives.current?.text ?? ''); this.ui.objective(this.objectives.current?.text ?? '', this.objectives.chapter);
-    try { (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* needs gesture */ } if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
+    // The game uses ordinary mouse movement; it never captures the cursor.
+    if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
     if (mode === 'new') this.ui.toast('You wake up on the floor. The bodycam is recording.', 5);
   }
 
@@ -107,7 +134,48 @@ export class GameController {
     this.renderer.setPixelRatio(q.pixelRatio * Math.min(window.devicePixelRatio || 1, 1.5)); this.resize();
   }
   private disposeWorld() {
-    const W = this.W; W.post.dispose(); W.env.dispose(); W.lighting.dispose(); W.player.dispose(); W.model.dispose(); W.level.dispose(); W.cctvRT.dispose(); W.scene.clear(); this.renderer.renderLists.dispose(); this.target = null; this.terminalOpen = false; this.activeCam = null;
+    const W = this.W;
+    W.post.dispose();
+    W.env.dispose();
+    W.lighting.dispose();
+    W.player.dispose();
+    W.model.dispose();
+    W.level.dispose();
+    W.cctvRT.dispose();
+    W.scene.clear();
+    this.renderer.renderLists.dispose();
+    this.target = null;
+    this.terminalOpen = false;
+    this.activeCam = null;
+  }
+
+  /** Release browser listeners, animation work, WebGL resources and audio on unmount. */
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.running = false;
+    this.state = 'ended';
+    if (this.frameId) cancelAnimationFrame(this.frameId);
+
+    window.removeEventListener('resize', this.handleResize);
+    document.removeEventListener('keydown', this.handleKeyDown);
+
+
+    // Do not run modal close callbacks while React is unmounting the game.
+    this.ui.modalClose = undefined;
+    this.ui.modal?.remove();
+    this.ui.modal = null;
+    this.ui.root.remove();
+
+    if (this.W) this.disposeWorld();
+    this.audio.stopAll();
+    this.mats?.dispose();
+    this.mats = null;
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.remove();
+
+    if ((window as any).__scp === this) (window as any).__scp = undefined;
   }
   private applyFlagsToWorld() {
     const W = this.W; W.power.set('backup', this.flags.has('backupPower')); if (this.flags.has('collapsed')) W.level.activateDyn('collapse');
@@ -147,9 +215,9 @@ export class GameController {
   private updateDying(dt: number) {
     const W = this.W; this.deathT += dt; const t = this.deathT;
     W.post.set({ flash: t < 0.12 ? 0.9 : Math.max(0, 0.9 - (t - 0.12) * 4), dead: clamp((t - 0.5) / 1.2, 0, 1), fade: clamp((t - 1.5) / 0.6, 0, 1), glitch: t > 0.4 ? 1 : 0 });
-    if (t > 2.3 && this.state === 'dying') { this.state = 'dead'; this.deaths++; if (document.pointerLockElement) document.exitPointerLock(); this.ui.showHud(false); this.ui.death(this.deaths, { onRetry: () => this.start(this.save.has() ? 'retry' : 'new'), onMenu: () => this.showMenu() }, this.save.has()); }
+    if (t > 2.3 && this.state === 'dying') { this.state = 'dead'; this.deaths++; this.ui.showHud(false); this.ui.death(this.deaths, { onRetry: () => this.start(this.save.has() ? 'retry' : 'new'), onMenu: () => this.showMenu() }, this.save.has()); }
   }
-  win() { if (this.ending) return; this.ending = true; this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; if (document.pointerLockElement) document.exitPointerLock(); this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
+  win() { if (this.ending) return; this.ending = true; this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
 
   /* ---------------------------------------------------------------- input ---------------------------------------------------------------- */
   private onKey(e: KeyboardEvent) {
@@ -163,17 +231,43 @@ export class GameController {
     if (e.code === 'Tab') { e.preventDefault(); this.openMap(); } if (e.code === 'KeyT') this.radioHint();
     if (e.code === 'KeyV') this.ui.debug(this.ui.debug.length ? '' : '');
   }
-  private onLockChange() {
-    const locked = document.pointerLockElement === this.canvas;
-    if (!locked && this.state === 'playing' && !this.ui.isModal && !this.pointerPending) this.pause();
-    this.pointerPending = false;
+  private enterUI() {
+    // Keep the normal system cursor available while a note, keypad, map,
+    // terminal, or other interface is open.
+    if (!this.W) return;
+    this.W.player.enabled = false;
+    this.W.player.keys.clear();
   }
-  private relock() { if (this.state === 'playing' && !this.ui.isModal && document.pointerLockElement !== this.canvas) try { (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* */ } }
-  private enterUI() { this.pointerPending = true; if (document.pointerLockElement) document.exitPointerLock(); }
-  private leaveUI() { if (this.state === 'playing') { this.pointerPending = false; try { (this.canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* needs gesture */ } } }
+
+  private leaveUI() {
+    if (this.state !== 'playing' || !this.W) return;
+    this.W.player.keys.clear();
+    this.W.player.enabled = true;
+  }
+  private showPauseMenu() {
+    const m = Math.floor(this.elapsed / 60);
+    this.ui.pause(
+      {
+        onResume: () => {
+          if (this.state !== 'paused') return;
+          this.state = 'playing';
+          this.audio.resume();
+          this.last = performance.now();
+          this.leaveUI();
+        },
+        onSettings: () => this.openSettings(true),
+        onMenu: () => { this.audio.resume(); this.showMenu(); },
+      },
+      `Chapter ${this.objectives.chapter}: ${CHAPTERS[this.objectives.chapter]} · ${m} min · last checkpoint: ${this.lastCp || 'start'}`,
+    );
+  }
+
   pause() {
-    if (this.state !== 'playing') return; this.state = 'paused'; this.audio.suspend(); this.enterUI(); const m = Math.floor(this.elapsed / 60);
-    this.ui.pause({ onResume: () => { this.state = 'playing'; this.audio.resume(); this.last = performance.now(); this.leaveUI(); }, onSettings: () => this.openSettings(true), onMenu: () => { this.audio.resume(); this.showMenu(); } }, `Chapter ${this.objectives.chapter}: ${CHAPTERS[this.objectives.chapter]} · ${m} min · last checkpoint: ${this.lastCp || 'start'}`);
+    if (this.state !== 'playing') return;
+    this.state = 'paused';
+    this.audio.suspend();
+    this.enterUI();
+    this.showPauseMenu();
   }
   private radioHint() {
     if (!this.inv.has('radio')) { this.ui.toast('You need a radio.', 1.5); return; } if (this.hintCd > 0) { this.ui.toast('Radio: static… try again in a moment.', 1.5); return; } this.hintCd = 25;
@@ -274,7 +368,9 @@ export class GameController {
   private resize() { const w = this.container.clientWidth || window.innerWidth, h = this.container.clientHeight || window.innerHeight; this.renderer.setSize(w, h, false); if (this.W) { this.W.player.resize(w, h); this.W.post.setSize(w * this.renderer.getPixelRatio(), h * this.renderer.getPixelRatio()); } }
 
   private loop(now: number) {
-    requestAnimationFrame((t) => this.loop(t)); if (!this.W) return; const dt = Math.min(0.05, Math.max(0.0001, (now - this.last) / 1000)); this.last = now;
+    if (this.disposed) return;
+    this.frameId = requestAnimationFrame((t) => this.loop(t));
+    if (!this.W) return; const dt = Math.min(0.05, Math.max(0.0001, (now - this.last) / 1000)); this.last = now;
     if (this.state === 'paused' || this.state === 'menu' || this.state === 'loading') { return; }
     this.time += dt; if (this.state === 'playing') this.elapsed += dt;
     const W = this.W; const p = W.player;
