@@ -153,6 +153,14 @@ const SOUNDS: Record<string, SoundFn> = {
   switch: (A, o, t) => { burst(A, o, t, 'bandpass', 2400, 2, 0.001, 0.04, 0.5); thump(A, o, t, 170, 90, 0.08, 0.5); return 0.2; },
   lever: (A, o, t) => { burst(A, o, t, 'bandpass', 800, 2, 0.002, 0.2, 0.5); thump(A, o, t, 90, 40, 0.3, 0.9); tone(A, o, t + 0.05, 300, 0.2, 0.08, 'sawtooth', 200); return 0.6; },
   key_tick: (A, o, t) => { burst(A, o, t, 'highpass', 4000, 1, 0.001, 0.015, 0.25); return 0.1; },
+  scp_step: (A, o, t, r) => {
+    // Deep stone-on-concrete impact with a short gritty shuffle after the heel lands.
+    thump(A, o, t, 54 * r, 27 * r, 0.24, 0.95);
+    burst(A, o, t, 'lowpass', 210 * r, 1.1, 0.003, 0.2, 0.7, 'b');
+    burst(A, o, t + 0.018, 'bandpass', 680 * r, 1.7, 0.002, 0.12, 0.28);
+    thump(A, o, t + 0.03, 92 * r, 48 * r, 0.09, 0.32);
+    return 0.34;
+  },
   scp_move: (A, o, t, r) => {
     const n = A.noise('w'); const b = A.filt('bandpass', 380 * r, 2.2); b.frequency.exponentialRampToValueAtTime(1100 * r, t + 0.32); const am = A.gain(0.5); const lf = A.osc('square', 28 * r); const lg = A.gain(0.5); lf.connect(lg); lg.connect(am.gain);
     const g = env(A, t, 0.015, 0.38, 0.9); n.connect(b); b.connect(am); am.connect(g); g.connect(o); n.start(t); n.stop(t + 0.5); lf.start(t); lf.stop(t + 0.5);

@@ -8,7 +8,7 @@ import { angleDiff, lerp, rand } from '../state';
 export type S173 = 'HIDDEN' | 'OBSERVED' | 'WAITING' | 'MOVING' | 'STALKING' | 'PURSUING' | 'ATTACKING' | 'SEARCHING';
 
 export interface AICtx { dt: number; player: THREE.Vector3; camera: THREE.Camera; eyesOpen: boolean; terminalOpen: boolean; cctv: THREE.Camera | null; time: number; playerSpeed: number; }
-export interface AIHooks { scrape: (p: THREE.Vector3, dist: number, burst: number) => void; stop: (p: THREE.Vector3) => void; attack: (p: THREE.Vector3) => void; seen: () => void; }
+export interface AIHooks { scrape: (p: THREE.Vector3, dist: number, burst: number) => void; step: (p: THREE.Vector3, dist: number) => void; stop: (p: THREE.Vector3) => void; attack: (p: THREE.Vector3) => void; seen: () => void; }
 
 /**
  * SCP-173AI — a rule-bound predator. It never moves while observed (see SCP173Visibility). When unobserved it advances in
@@ -19,7 +19,7 @@ export class SCP173AI {
   state: S173 = 'HIDDEN'; active = false; aggression = 0; hold = 0; speedMul = 1; mercy = true;
   x = 0; z = 0; yaw = 0; private path: { x: number; z: number }[] = []; private pathT = 0; private pathLen = 0; private reached = true;
   private phase: 'burst' | 'pause' = 'pause'; private phaseT = 0; private unobsT = 0; private obsT = 0; private moving = false; private settleT = 99; private settleA = 0; private waitT = 0;
-  private attackT = -1; private everSeen = false; private blinkTravel = 0; private wasOpp = false; private scrapeT = 0; distance = 99; lastVis = { observed: false, visibleSamples: 0 };
+  private attackT = -1; private everSeen = false; private blinkTravel = 0; private wasOpp = false; private scrapeT = 0; private stepT = 0; distance = 99; lastVis = { observed: false, visibleSamples: 0 };
   frozenByTerminal = false; killer = false;
 
   constructor(public model: SCP173Model, private nav: NavGrid, private world: CollisionWorld, private vis: SCP173Visibility, private doorOpen: (i: number) => boolean, private hooks: AIHooks) {
@@ -27,7 +27,7 @@ export class SCP173AI {
   }
 
   spawn(x: number, z: number, faceX?: number, faceZ?: number) {
-    this.x = x; this.z = z; this.active = true; this.state = 'WAITING'; this.path = []; this.attackT = -1; this.phase = 'pause'; this.phaseT = 0.5; this.model.group.visible = true; this.killer = false;
+    this.x = x; this.z = z; this.active = true; this.state = 'WAITING'; this.path = []; this.attackT = -1; this.stepT = 0; this.phase = 'pause'; this.phaseT = 0.5; this.model.group.visible = true; this.killer = false;
     if (faceX !== undefined) this.yaw = Math.atan2(faceX - x, faceZ! - z); this.sync(); this.model.body.rotation.set(0, 0, 0); this.model.body.position.set(0, 0, 0);
   }
   despawn() { this.active = false; this.state = 'HIDDEN'; this.model.group.visible = false; }
@@ -52,7 +52,7 @@ export class SCP173AI {
     this.lastVis = v;
     if (v.observed) {
       if (!this.everSeen) { this.everSeen = true; this.hooks.seen(); }
-      if (this.moving) { this.moving = false; this.settleT = 0; this.settleA = 0.05 + Math.random() * 0.03; this.hooks.stop(this.pos); }
+      if (this.moving) { this.moving = false; this.stepT = 0; this.settleT = 0; this.settleA = 0.05 + Math.random() * 0.03; this.hooks.stop(this.pos); }
       this.state = 'OBSERVED'; this.unobsT = 0; this.obsT += dt; this.phase = 'pause'; this.phaseT = rand(0.25, 0.6); this.updateSettle(dt); return;
     }
     this.obsT = 0; this.unobsT += dt; this.updateSettle(dt);
@@ -68,12 +68,12 @@ export class SCP173AI {
     if (!opp && this.wasOpp) { this.blinkTravel = 0; } this.wasOpp = opp;
     if (opp) { this.state = 'PURSUING'; this.phase = 'burst'; this.phaseT = 0.2; }
     else if (!lookingAway) { this.state = 'WAITING'; return; }
-    else if (dist <= minApproach) { this.state = 'WAITING'; if (this.moving) { this.moving = false; this.hooks.stop(this.pos); } return; }
+    else if (dist <= minApproach) { this.state = 'WAITING'; if (this.moving) { this.moving = false; this.stepT = 0; this.hooks.stop(this.pos); } return; }
     else {
       this.phaseT -= dt;
       if (this.phase === 'pause' && this.phaseT <= 0) { this.phase = 'burst'; this.phaseT = rand(0.22, 0.5); this.state = dist < 16 && aggr > 0.5 ? 'PURSUING' : 'STALKING'; this.hooks.scrape(this.pos, dist, this.phaseT); this.scrapeT = 0; }
       else if (this.phase === 'burst' && this.phaseT <= 0) { this.phase = 'pause'; this.phaseT = rand(0.35, 1.0) * (1.55 - aggr) * farPause; if (this.moving) { this.moving = false; this.hooks.stop(this.pos); } }
-      if (this.phase === 'pause') { if (this.state !== 'SEARCHING') this.state = 'WAITING'; return; }
+      if (this.phase === 'pause') { if (this.moving) { this.moving = false; this.stepT = 0; this.hooks.stop(this.pos); } if (this.state !== 'SEARCHING') this.state = 'WAITING'; return; }
     }
     // --- path
     this.pathT -= dt; if (this.pathT <= 0 || (this.path.length === 0)) { this.repath(c.player); this.pathT = 0.4; }
@@ -82,7 +82,9 @@ export class SCP173AI {
     // --- move
     let speed = lerp(9, 12, aggr) * this.speedMul; if (opp && dist < 9 && aggr > 0.5) speed = 16 * this.speedMul;
     if (opp && this.mercy) { const allow = Math.max(0, dist - 1.0 - (aggr > 0.85 ? 0 : 0.35)); const room = allow - this.blinkTravel; if (room <= 0 && aggr < 0.95) { this.state = 'WAITING'; return; } speed = Math.min(speed, room / Math.max(dt, 1e-3)); }
-    if (!this.moving) { this.moving = true; if (opp) this.hooks.scrape(this.pos, dist, 0.3); }
+    if (!this.moving) { this.moving = true; this.stepT = 0.18; if (opp) this.hooks.scrape(this.pos, dist, 0.3); }
+    this.stepT += dt;
+    if (this.stepT >= 0.38) { this.stepT -= 0.38; this.hooks.step(this.pos, dist); }
     this.scrapeT += dt; if (opp && this.scrapeT > 0.34) { this.scrapeT = 0; this.hooks.scrape(this.pos, dist, 0.3); }
     let step = speed * dt; const sx = this.x, sz = this.z;
     while (step > 0 && this.path.length) {
@@ -111,7 +113,7 @@ export class SCP173AI {
   facePlayer(p: THREE.Vector3) { this.yaw = Math.atan2(p.x - this.x, p.z - this.z) + (Math.random() - 0.5) * 0.35; this.sync(); }
 
   private beginAttack(c: AICtx) {
-    this.state = 'ATTACKING'; this.attackT = 0; this.killer = true; this.facePlayer(c.player); this.hooks.attack(this.pos);
+    this.state = 'ATTACKING'; this.attackT = 0; this.killer = true; this.moving = false; this.stepT = 0; this.facePlayer(c.player); this.hooks.attack(this.pos);
   }
   private updateAttack(dt: number, c: AICtx) {
     this.attackT += dt; const t = this.attackT; // lunge toward the camera
@@ -119,5 +121,5 @@ export class SCP173AI {
     if (d > 0.55 && t < 0.3) { const s = Math.min(d - 0.55, 9 * dt); this.x += dx / d * s; this.z += dz / d * s; }
     this.yaw = Math.atan2(dx, dz); this.model.body.rotation.x = 0.35; this.model.body.rotation.z = Math.sin(t * 38) * 0.05; this.sync();
   }
-  reset() { this.despawn(); this.path = []; this.aggression = 0; this.hold = 0; this.speedMul = 1; this.everSeen = false; this.attackT = -1; this.obsT = 0; this.unobsT = 0; }
+  reset() { this.despawn(); this.path = []; this.aggression = 0; this.hold = 0; this.speedMul = 1; this.everSeen = false; this.attackT = -1; this.obsT = 0; this.unobsT = 0; this.stepT = 0; }
 }
