@@ -62,11 +62,19 @@ export class GameController {
   private visRoomT = 0; private roomId = ''; private lastCp = ''; private fade = 0; private fadeTarget = 0; private shakeA = 0; private ending = false; private flashTimers: Array<{ t: number; fn: () => void }> = []; private running = false; private lastRoom?: RoomDef;
   private api: GameAPI;
   private disposed = false;
+  private hasEverLockedMouse = false;
+  private suppressGameplayCursor = false;
   private frameId = 0;
   private readonly handleResize = () => this.resize();
   private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
   private readonly handleCanvasClick = () => this.requestMouseLock();
-  private readonly handlePointerLockChange = () => this.showPointerPrompt();
+  private readonly handlePointerLockChange = () => {
+    if (document.pointerLockElement === this.canvas) {
+      this.hasEverLockedMouse = true;
+      this.suppressGameplayCursor = true;
+    }
+    this.showPointerPrompt();
+  };
   private readonly handlePointerLockError = () => this.showPointerPrompt();
   private pointerOverlay!: HTMLButtonElement;
 
@@ -95,6 +103,8 @@ export class GameController {
   /* ---------------------------------------------------------------- menu & lifecycle ---------------------------------------------------------------- */
   showMenu() {
     this.state = 'menu';
+    this.suppressGameplayCursor = false;
+    this.ui.root.classList.remove('game-cursor-hidden');
     this.pointerOverlay.style.display = 'none';
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
     this.ui.showHud(false); this.ui.closeModal();
@@ -172,11 +182,14 @@ export class GameController {
     this.audio.prop = new SoundPropagationSystem(level.collision);
     this.W = { scene, level, doors, lighting, power, player, blink, model, ai, vis, events, interaction, post, env, q, cctvCam, cctvRT };
     blink.onBlink = (forced) => { if (!forced) this.audio.play('static', { vol: 0.0 }); };
-    this.renderer.setPixelRatio(q.pixelRatio * Math.min(window.devicePixelRatio || 1, 1.5)); this.resize();
+    // Cap physical render resolution: very high DPR multiplied by ULTRA quality
+    // was creating unnecessarily large post-processing buffers on common displays.
+    this.renderer.setPixelRatio(Math.min(q.pixelRatio * Math.min(window.devicePixelRatio || 1, 1.25), 1.25)); this.resize();
   }
   private disposeWorld() {
     const W = this.W;
     W.post.dispose();
+    W.doors.dispose();
     W.env.dispose();
     W.lighting.dispose();
     W.player.dispose();
@@ -259,6 +272,7 @@ export class GameController {
     if (this.state !== 'playing') return;
     this.state = 'dying';
     if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+    this.ui.root.classList.remove('game-cursor-hidden');
     this.deathT = 0; this.W.player.killCam(p.x, p.z); this.audio.play('attack', { vol: 1.3 }); this.ui.setPrompt(null); this.ui.closeModal(); this.terminalOpen = false;
   }
   private updateDying(dt: number) {
@@ -282,9 +296,14 @@ export class GameController {
   }
   private showPointerPrompt() {
     if (!this.pointerOverlay) return;
-    const visible = this.state === 'playing' && !this.ui.isModal &&
+    const gameplay = this.state === 'playing' && !this.ui.isModal;
+    this.ui.root.classList.toggle('game-cursor-hidden', gameplay && this.suppressGameplayCursor);
+    // Show the capture hint only before the player has ever acquired Pointer Lock.
+    // After a later Escape, keep the cursor and prompt hidden; mouse movement still
+    // works as a fallback and clicking the canvas reacquires Pointer Lock.
+    const needsInitialCapture = gameplay && !this.hasEverLockedMouse &&
       document.pointerLockElement !== this.canvas;
-    this.pointerOverlay.style.display = visible ? 'block' : 'none';
+    this.pointerOverlay.style.display = needsInitialCapture ? 'block' : 'none';
   }
 
   private requestMouseLock() {
@@ -303,6 +322,7 @@ export class GameController {
     this.W.player.enabled = false;
     this.W.player.keys.clear();
     this.pointerOverlay.style.display = 'none';
+    if (!keepPointerLock) this.ui.root.classList.remove('game-cursor-hidden');
     // Read-only documents/maps can stay in FPS mode. Interactive panels
     // release the cursor so their buttons and sliders can be used.
     if (!keepPointerLock && document.pointerLockElement === this.canvas) {
@@ -314,6 +334,7 @@ export class GameController {
     if (this.state !== 'playing' || !this.W) return;
     this.W.player.keys.clear();
     this.W.player.enabled = true;
+    this.suppressGameplayCursor = true;
     // If this close came from a click, the browser can immediately recapture.
     // Keyboard closes may be denied; the on-screen button remains as fallback.
     this.requestMouseLock();
@@ -440,7 +461,7 @@ export class GameController {
   }
 
   /* ---------------------------------------------------------------- frame loop ---------------------------------------------------------------- */
-  private resize() { const w = this.container.clientWidth || window.innerWidth, h = this.container.clientHeight || window.innerHeight; this.renderer.setSize(w, h, false); if (this.W) { this.W.player.resize(w, h); this.W.post.setSize(w * this.renderer.getPixelRatio(), h * this.renderer.getPixelRatio()); } }
+  private resize() { const w = this.container.clientWidth || window.innerWidth, h = this.container.clientHeight || window.innerHeight; this.renderer.setSize(w, h, false); if (this.W) { this.W.player.resize(w, h); this.W.post.setSize(w, h); } }
 
   private loop(now: number) {
     if (this.disposed) return;

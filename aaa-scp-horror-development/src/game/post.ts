@@ -77,6 +77,7 @@ const AOShader = {
 export class PostProcessing {
   composer: EffectComposer; private bodycam: ShaderPass; private bloom?: UnrealBloomPass; private aoPass?: ShaderPass; private aoRT?: THREE.WebGLRenderTarget; private depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); hide: THREE.Object3D[] = []; private scene: THREE.Scene; private camera: THREE.PerspectiveCamera; private dirt: THREE.Texture; private lastYaw = 0; private lastPitch = 0; ssaoOk = false;
   exposure = 1;
+  private bufferSize = new THREE.Vector2();
   constructor(private renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, q: QualityProfile, w: number, h: number) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
     const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: q.msaa ? 4 : 0 });
@@ -88,7 +89,13 @@ export class PostProcessing {
     this.dirt = lensDirtTexture(); this.bodycam = new ShaderPass(BodycamShader); this.bodycam.uniforms.uDirt.value = this.dirt; this.bodycam.uniforms.uDirtAmt.value = q.lensDirt ? 0.16 : 0; this.composer.addPass(this.bodycam);
     this.setSize(w, h);
   }
-  setSize(w: number, h: number) { this.composer.setSize(w, h); this.bodycam.uniforms.uRes.value.set(w, h); this.bloom?.setSize(w, h); this.aoRT?.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); }
+  setSize(w: number, h: number) {
+    // EffectComposer expects logical CSS pixels and applies renderer pixelRatio itself.
+    this.composer.setSize(w, h);
+    this.renderer.getDrawingBufferSize(this.bufferSize);
+    this.bodycam.uniforms.uRes.value.copy(this.bufferSize);
+    this.aoRT?.setSize(Math.ceil(this.bufferSize.x / 2), Math.ceil(this.bufferSize.y / 2));
+  }
   set(o: Partial<{ lid: number; flash: number; fade: number; dead: number; fx: number; glitch: number }>) { const u = this.bodycam.uniforms; if (o.lid !== undefined) u.uLid.value = o.lid; if (o.flash !== undefined) u.uFlash.value = o.flash; if (o.fade !== undefined) u.uFade.value = o.fade; if (o.dead !== undefined) u.uDead.value = o.dead; if (o.fx !== undefined) u.uFx.value = o.fx; if (o.glitch !== undefined) u.uGlitch.value = o.glitch; }
   render(dt: number, time: number, yaw: number, pitch: number, exposureTarget: number) {
     const u = this.bodycam.uniforms; u.uTime.value = time % 100;
@@ -111,8 +118,8 @@ export class EnvironmentManager {
   dust?: THREE.Points; stars: THREE.Points; private dustMat?: THREE.ShaderMaterial; private env?: THREE.Texture; private dot = softDot(); private hemi: THREE.HemisphereLight;
   constructor(private scene: THREE.Scene, renderer: THREE.WebGLRenderer, q: QualityProfile) {
     scene.background = new THREE.Color(0x010204); scene.fog = new THREE.FogExp2(0x06080b, 0.028);
-    const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = this.env; scene.environmentIntensity = 0.05; pm.dispose();
-    this.hemi = new THREE.HemisphereLight(0x39424c, 0x1a1612, 0.22); scene.add(this.hemi);
+    const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = this.env; scene.environmentIntensity = 0.07; pm.dispose();
+    this.hemi = new THREE.HemisphereLight(0x46515d, 0x211a14, 0.24); scene.add(this.hemi);
     const sp = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.3 + 0.1, r = 400; sp[i * 3] = Math.cos(a) * Math.cos(e) * r; sp[i * 3 + 1] = Math.sin(e) * r; sp[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r; }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xbfcfff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.7 })); this.stars.visible = false; this.stars.frustumCulled = false; scene.add(this.stars);
     if (q.dust > 0) {
@@ -129,7 +136,7 @@ export class EnvironmentManager {
   update(time: number, cam: THREE.Camera, flashPos: THREE.Vector3, flashDir: THREE.Vector3, flashOn: boolean, outdoor: boolean) {
     this.stars.position.copy(cam.position); this.stars.visible = outdoor;
     (this.scene.fog as THREE.FogExp2).density += ((outdoor ? 0.014 : 0.028) - (this.scene.fog as THREE.FogExp2).density) * 0.02;
-    this.hemi.intensity += ((outdoor ? 0.5 : 0.22) - this.hemi.intensity) * 0.03;
+    this.hemi.intensity += ((outdoor ? 0.54 : 0.24) - this.hemi.intensity) * 0.03;
     if (this.dustMat) { const u = this.dustMat.uniforms; u.uCam.value.copy(cam.position); u.uTime.value = time; u.uFPos.value.copy(flashPos); u.uFDir.value.copy(flashDir); u.uOn.value = flashOn ? 1 : 0; }
   }
   dispose() { this.env?.dispose(); this.dot.dispose(); this.dust?.geometry.dispose(); this.dustMat?.dispose(); this.dust?.removeFromParent(); this.stars.geometry.dispose(); this.stars.removeFromParent(); this.hemi.removeFromParent(); }

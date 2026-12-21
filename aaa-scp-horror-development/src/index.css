@@ -69,3 +69,37 @@ button { font-family: inherit; cursor: pointer; }
 .settings label { display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 7px 0; font-size: 13px; } .settings select, .settings input[type=range] { width: 180px; background: #0a110d; color: #dfe; border: 1px solid #3a4a3e; padding: 4px; } .settings button { margin-top: 14px; width: 100%; }
 .pausebox { display: flex; flex-direction: column; gap: 10px; min-width: 340px; } .credits { max-width: 520px; line-height: 1.6; font-size: 13px; color: #b7c4b8; display: flex; flex-direction: column; gap: 6px; }
 .mapbox canvas { max-width: 86vw; border: 1px solid #243; display: block; }
+
+
+/* Keep electrical switch panels centered and fully inside the visible viewport. */
+.modal.sw {
+  box-sizing: border-box;
+  padding: clamp(12px, 3vw, 28px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.modal.sw > .switches {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  min-width: 0;
+  max-width: 560px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  margin: auto;
+}
+.switches h3,
+.switches .kp-h { overflow-wrap: anywhere; }
+.switches .sw-row {
+  width: 100%;
+  gap: clamp(6px, 1.6vw, 12px);
+}
+.switches .sw { flex: 0 1 54px; }
+.switches .sw-lamps { flex-wrap: wrap; gap: 8px; }
+.switches .sw-lamps b { margin: 0 clamp(7px, 1.2vw, 20px); }
+@media (max-width: 420px) {
+  .modal.sw > .switches { padding: 18px 14px; }
+}
+
+/* During active first-person play, keep the system cursor out of the image. */
+.ui-root.game-cursor-hidden,
+.ui-root.game-cursor-hidden * { cursor: none !important; }
