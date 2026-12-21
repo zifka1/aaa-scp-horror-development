@@ -81,24 +81,26 @@ export class UIManager {
     }
 
     const m = el('modal ' + cls);
-    if (cls === 'sw') {
-      m.style.position = 'absolute';
+    if (cls === 'switch-modal') {
+      m.style.position = 'fixed';
       m.style.inset = '0';
-      m.style.display = 'flex';
-      m.style.alignItems = 'center';
-      m.style.justifyContent = 'center';
+      m.style.width = '100vw';
+      m.style.height = '100dvh';
+      m.style.display = 'grid';
+      m.style.placeItems = 'center';
       m.style.boxSizing = 'border-box';
       m.style.padding = '16px';
       m.style.overflow = 'auto';
-      m.style.background = 'rgba(0, 0, 0, 0.62)';
+      m.style.background = 'transparent';
+      m.style.pointerEvents = 'auto';
       content.style.boxSizing = 'border-box';
       content.style.display = 'block';
-      content.style.width = 'min(560px, calc(100vw - 32px))';
-      content.style.minWidth = 'min(300px, calc(100vw - 32px))';
-      content.style.maxWidth = '560px';
+      content.style.width = 'min(620px, calc(100vw - 32px))';
+      content.style.minWidth = '0';
+      content.style.maxWidth = '620px';
       content.style.maxHeight = 'calc(100dvh - 32px)';
       content.style.overflow = 'auto';
-      content.style.margin = 'auto';
+      content.style.margin = '0';
     }
     m.appendChild(content);
     this.root.appendChild(m);
@@ -125,16 +127,25 @@ export class UIManager {
     const P = PUZZLES[key]; const st = P.labels.map(() => 0);
     const c = el('switches', `<h3>${P.title}</h3><div class="kp-h">${P.hint}</div><div class="sw-row">${P.labels.map((l, i) => `<div class="sw"><div class="sw-l">${l}</div><button data-i="${i}" class="sw-b"><i></i></button><div class="sw-s">ВНИЗ</div></div>`).join('')}</div><div class="sw-lamps">${P.labels.map(() => '<b></b>').join('')}</div><button class="apply">ПРИМЕНИТЬ</button><div class="kp-h msg"></div>`);
     const row = c.querySelector('.sw-row') as HTMLElement;
-    const columns = 'repeat(auto-fit, minmax(48px, 1fr))';
+    const columns = `repeat(${P.labels.length}, minmax(0, 1fr))`;
     row.style.display = 'grid';
     row.style.gridTemplateColumns = columns;
     row.style.gap = '12px';
     row.style.width = '100%';
     row.style.boxSizing = 'border-box';
     row.querySelectorAll('.sw').forEach((item) => {
-      (item as HTMLElement).style.width = '100%';
-      (item as HTMLElement).style.minWidth = '0';
-      (item as HTMLElement).style.boxSizing = 'border-box';
+      const switchItem = item as HTMLElement;
+      switchItem.style.display = 'flex';
+      switchItem.style.flexDirection = 'column';
+      switchItem.style.alignItems = 'center';
+      switchItem.style.width = '100%';
+      switchItem.style.minWidth = '0';
+      switchItem.style.boxSizing = 'border-box';
+    });
+    c.querySelectorAll<HTMLButtonElement>('.sw-b').forEach((button) => {
+      button.style.width = '40px';
+      button.style.height = '80px';
+      button.style.padding = '0';
     });
     const lamps = c.querySelector('.sw-lamps') as HTMLElement;
     lamps.style.display = 'grid';
@@ -146,7 +157,7 @@ export class UIManager {
     const render = () => c.querySelectorAll('.sw').forEach((s, i) => { s.classList.toggle('up', !!st[i]); (s.querySelector('.sw-s') as HTMLElement).textContent = st[i] ? 'ВВЕРХ' : 'ВНИЗ'; });
     c.querySelectorAll('.sw-b').forEach((b) => b.addEventListener('click', () => { const i = +(b as HTMLElement).dataset.i!; st[i] ^= 1; render(); }));
     c.querySelector('.apply')!.addEventListener('click', () => { const ok = onApply(st.join('')); const lamps = c.querySelectorAll('.sw-lamps b'); const sol = (P as { solution: string }).solution; lamps.forEach((l, i) => l.className = st[i] === +sol[i] ? 'g' : 'r'); (c.querySelector('.msg') as HTMLElement).textContent = ok ? P.ok : 'ПОСЛЕДОВАТЕЛЬНОСТЬ НЕ ПРИНЯТА — индикаторы показывают, какие переключатели установлены верно.'; if (ok) setTimeout(() => this.closeModal(), 1400); });
-    this.open(c, 'sw', onClose);
+    this.open(c, 'switch-modal', onClose);
   }
 
   terminal(t: TermDef, ctx: TermCtx, onClose: () => void) {
