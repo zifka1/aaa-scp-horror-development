@@ -157,9 +157,9 @@ export class PlayerController {
 
   /** Procedural first-person security uniform, right arm, and a fully modelled handheld torch. */
   private buildViewModel() {
-    this.bodyRig.name = 'first-person-body';
-    // Keep the torso below the neutral view; it enters frame naturally when the player looks down.
-    this.bodyRig.position.set(0, -0.42, 0);
+    this.bodyRig.name = 'first-person-body-hidden';
+    // The first-person body and legs are intentionally hidden; only the flashlight arm is rendered.
+    this.bodyRig.visible = false;
     this.camera.add(this.bodyRig);
 
     const uniform = this.makeViewMaterial(0x46504c, 0.94, 0.02, 0x111713);
@@ -272,23 +272,6 @@ export class PlayerController {
   private updateViewModel(dt: number) {
     const motion = clamp(this.speed / 3, 0, 1.35);
     const stride = this.phase;
-    this.bodyRig.position.set(
-      Math.sin(stride) * 0.009 * motion,
-      -0.42 + Math.sin(stride * 2) * 0.012 * motion - this.crouch * 0.018,
-      0,
-    );
-    this.bodyRig.rotation.set(
-      this.crouch * -0.025 + Math.sin(stride * 2) * 0.004 * motion,
-      Math.sin(stride) * 0.006 * motion,
-      Math.sin(stride) * 0.009 * motion,
-    );
-    const gait = this.moving ? motion : 0;
-    const gaitRate = this.running ? 1.25 : this.crouch > 0.5 ? 0.62 : 0.82;
-    const legSwing = Math.sin(stride * gaitRate) * (this.running ? 0.42 : this.crouch > 0.5 ? 0.12 : 0.27) * gait;
-    this.leftLegRig.rotation.x = legSwing;
-    this.rightLegRig.rotation.x = -legSwing;
-    this.leftLegRig.rotation.z = Math.sin(stride * gaitRate) * 0.018 * gait;
-    this.rightLegRig.rotation.z = -Math.sin(stride * gaitRate) * 0.018 * gait;
     this.armRig.rotation.set(
       Math.sin(stride * 2 + 0.4) * 0.014 * motion + (this.running ? -0.018 : 0),
       Math.sin(stride + 0.6) * 0.009 * motion,
