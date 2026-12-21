@@ -58,7 +58,7 @@ export class UIManager {
   }
   clearScreen() { this.setScreen(null); }
   death(deaths: number, h: { onRetry: () => void; onMenu: () => void }, hasCp: boolean) {
-    const s = el('screen death', `<div class="d-rec">■ ЗАПИСЬ — СИГНАЛ ПОТЕРЯН</div><h2>НАГРУДНАЯ КАМЕРА 04 — TRANSMISSION ENDED</h2><p>Причина: нападение SCP-173.</p><p class="small">Попыток: ${deaths}</p><div class="d-btns"><button data-a="r">${hasCp ? 'ЗАГРУЗИТЬ ПОСЛЕДНЮЮ КОНТРОЛЬНУЮ ТОЧКУ' : 'НАЧАТЬ ЗАНОВО'}</button><button data-a="m">ГЛАВНОЕ МЕНЮ</button></div>`);
+    const s = el('screen death', `<div class="d-rec">■ ЗАПИСЬ — СИГНАЛ ПОТЕРЯН</div><h2>НАГРУДНАЯ КАМЕРА 04 — ПЕРЕДАЧА ПРЕРВАНА</h2><p>Причина: нападение SCP-173.</p><p class="small">Попыток: ${deaths}</p><div class="d-btns"><button data-a="r">${hasCp ? 'ЗАГРУЗИТЬ ПОСЛЕДНЮЮ КОНТРОЛЬНУЮ ТОЧКУ' : 'НАЧАТЬ ЗАНОВО'}</button><button data-a="m">ГЛАВНОЕ МЕНЮ</button></div>`);
     s.querySelector('[data-a=r]')!.addEventListener('click', h.onRetry); s.querySelector('[data-a=m]')!.addEventListener('click', h.onMenu); this.setScreen(s); setTimeout(() => s.classList.add('on'), 30);
   }
   ending(stats: string, onMenu: () => void) {
@@ -115,12 +115,12 @@ export class UIManager {
     const f = ctx.flags; const logged = () => !t.login || f.has('login:' + t.id); let page = 0; let cam: string | null = null;
     const c = el('terminal', ''); const render = () => {
       if (!logged()) { c.innerHTML = `<div class="t-h">${esc(t.title)}</div><div class="t-b"><p>ТРЕБУЕТСЯ АВТОРИЗАЦИЯ</p><p class="dim">${esc(t.login!.hint)}</p><input class="t-in" placeholder="пароль" autocomplete="off" spellcheck="false" /><button class="t-go">ВОЙТИ</button><p class="t-err"></p></div><div class="t-f">[ESC] отключиться</div>`;
-        const inp = c.querySelector('.t-in') as HTMLInputElement; setTimeout(() => inp.focus(), 30); const go = () => { if (inp.value.trim().toUpperCase() === t.login!.пароль) { f.set('login:' + t.id); ctx.onLogin(); render(); } else { (c.querySelector('.t-err') as HTMLElement).textContent = 'ДОСТУП ЗАПРЕЩЁН'; inp.value = ''; } };
+        const inp = c.querySelector('.t-in') as HTMLInputElement; setTimeout(() => inp.focus(), 30); const go = () => { if (inp.value.trim().toUpperCase() === t.login!.password) { f.set('login:' + t.id); ctx.onLogin(); render(); } else { (c.querySelector('.t-err') as HTMLElement).textContent = 'ДОСТУП ЗАПРЕЩЁН'; inp.value = ''; } };
         c.querySelector('.t-go')!.addEventListener('click', go); inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') go(); if (e.key === 'Escape') this.closeModal(); }); return; }
       const pages = t.pages; const p = pages[page];
       const tabs = pages.map((pg, i) => `<button class="t-tab ${i === page && !cam ? 'on' : ''}" data-p="${i}">${esc(pg.title)}</button>`).join('') + (t.cams ? t.cams.map((cid) => `<button class="t-tab cam ${cam === cid ? 'on' : ''}" data-c="${cid}">${esc(ctx.cams[cid])}</button>`).join('') : '');
       const acts = (t.actions ?? []).map((a, i) => { const ok = !a.requires || f.hasAll(a.requires); const done = f.has(a.flag); return `<button class="t-act" data-a="${i}" ${done || !ok ? 'disabled' : ''}>${done ? '✔ ' : ''}${esc(a.label)}${!ok && !done ? ' (недоступно)' : ''}</button>`; }).join('');
-      c.innerHTML = `<div class="t-h">${esc(t.title)}<span>● В СЕТИ</span></div><div class="t-tabs">${tabs}</div><div class="t-b">${cam ? `<div class="cam-wrap"><canvas width="480" height="270"></canvas><div class="cam-l">${esc(ctx.cams[cam])} · ЭФИР</div></div><p class="dim">Наблюдение через камеру засчитывается, но вы видите только то, что попадает в объектив. Что происходит вокруг вас, остаётся неизвестным.</p>` : `<pre>${esc(p.body)}</pre>`}${acts}</div><div class="t-f">[ESC] отключиться — the room is still there. Something might be moving in it.</div>`;
+      c.innerHTML = `<div class="t-h">${esc(t.title)}<span>● В СЕТИ</span></div><div class="t-tabs">${tabs}</div><div class="t-b">${cam ? `<div class="cam-wrap"><canvas width="480" height="270"></canvas><div class="cam-l">${esc(ctx.cams[cam])} · ЭФИР</div></div><p class="dim">Наблюдение через камеру засчитывается, но вы видите только то, что попадает в объектив. Что происходит вокруг вас, остаётся неизвестным.</p>` : `<pre>${esc(p.body)}</pre>`}${acts}</div><div class="t-f">[ESC] отключиться — комната никуда не исчезла. Возможно, в ней что-то движется.</div>`;
       c.querySelectorAll('.t-tab').forEach((b) => b.addEventListener('click', () => { const e = b as HTMLElement; if (e.dataset.c) { cam = e.dataset.c; ctx.onCam(cam); } else { cam = null; page = +e.dataset.p!; ctx.onCam(null); ctx.onPage(pages[page].id); } render(); }));
       c.querySelectorAll('.t-act').forEach((b) => b.addEventListener('click', () => { const a = t.actions![+(b as HTMLElement).dataset.a!]; ctx.onAction(a); render(); }));
       this.camCanvas = c.querySelector('canvas') as HTMLCanvasElement | undefined;
@@ -145,7 +145,7 @@ export class UIManager {
 
   settings(s: Settings, onChange: (s: Settings) => void, onClose: () => void, ingame: boolean) {
     const c = el('settings', `<h3>НАСТРОЙКИ</h3>
-      <label>Качество графики <select id="s-q">${(['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as Quality[]).map((q) => `<option ${q === s.quality ? 'selected' : ''}>${q}</option>`).join('')}</select></label>
+      <label>Качество графики <select id="s-q">${(['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as Quality[]).map((q) => `<option value="${q}" ${q === s.quality ? 'selected' : ''}>${({ LOW: 'НИЗКОЕ', MEDIUM: 'СРЕДНЕЕ', HIGH: 'ВЫСОКОЕ', ULTRA: 'УЛЬТРА' } as Record<Quality, string>)[q]}</option>`).join('')}</select></label>
       <div class="small">${ingame ? 'Тени, освещение, постобработка и дальность прорисовки применятся после загрузки контрольной точки; текстуры — при следующем запуске.' : 'НИЗКОЕ — 256 px, без теней · СРЕДНЕЕ — 512 px · ВЫСОКОЕ — 1024 px + SSAO и точечные тени · УЛЬТРА — материалы 2048 px, тени фонаря 4096 px.'}</div>
       <label>Чувствительность мыши <input id="s-sens" type="range" min="0.2" max="3" step="0.05" value="${s.sensitivity}"></label>
       <label>Общая громкость <input id="s-vol" type="range" min="0" max="1" step="0.05" value="${s.volume}"></label>
@@ -157,7 +157,7 @@ export class UIManager {
     c.querySelectorAll('input,select').forEach((i) => i.addEventListener('input', upd)); c.querySelector('[data-a=c]')!.addEventListener('click', () => this.closeModal()); this.open(c, 'set', onClose, ingame);
   }
   credits(onClose: () => void) {
-    const c = el('credits', `<h3>АВТОРЫ</h3><p>SCP: ПРОТОКОЛ ПРОРЫВА — фанатская игра в жанре survival horror, созданная на TypeScript, Three.js и Web Audio.</p><p>SCP-173 — «Скульптура» — оригинальная концепция Moto42 из вики SCP Foundation (CC BY-SA 3.0). Модель, текстуры, звуки и ИИ в этой игре создаются процедурно.</p><p>Все поверхности создаются при загрузке (PBR: цвет, нормали, AO и шероховатость); все звуки генерируются в реальном времени.</p><button data-a="c">НАЗАД</button>`);
+    const c = el('credits', `<h3>АВТОРЫ</h3><p>SCP: ПРОТОКОЛ ПРОРЫВА — фанатская игра в жанре хоррора на выживание, созданная на TypeScript, Three.js и Web Audio.</p><p>SCP-173 — «Скульптура» — оригинальная концепция Moto42 из вики SCP Foundation (CC BY-SA 3.0). Модель, текстуры, звуки и ИИ в этой игре создаются процедурно.</p><p>Все поверхности создаются при загрузке (PBR: цвет, нормали, AO и шероховатость); все звуки генерируются в реальном времени.</p><button data-a="c">НАЗАД</button>`);
     c.querySelector('button')!.addEventListener('click', () => this.closeModal()); this.open(c, 'cred', onClose);
   }
 }
