@@ -157,7 +157,7 @@ export class UIManager {
     c.querySelectorAll('input,select').forEach((i) => i.addEventListener('input', upd)); c.querySelector('[data-a=c]')!.addEventListener('click', () => this.closeModal()); this.open(c, 'set', onClose, ingame);
   }
   credits(onClose: () => void) {
-    const c = el('credits', `<h3>АВТОРЫ</h3><p>SCP: ПРОТОКОЛ ПРОРЫВА — фанатская игра в жанре хоррора на выживание, созданная на TypeScript, Three.js и Web Audio.</p><p>SCP-173 — «Скульптура» — оригинальная концепция Moto42 из вики SCP Foundation (CC BY-SA 3.0). Модель, текстуры, звуки и ИИ в этой игре создаются процедурно.</p><p>Все поверхности создаются при загрузке (PBR: цвет, нормали, AO и шероховатость); все звуки генерируются в реальном времени.</p><button data-a="c">НАЗАД</button>`);
+    const c = el('credits', `<h3>АВТОРЫ</h3><p>SCP: ПРОТОКОЛ ПРОРЫВА — фанатская игра в жанре хоррора на выживание, созданная на TypeScript, Three.js и Web Audio.</p><p>SCP-173 — «Скульптура» — оригинальная концепция Moto42 из вики Фонда SCP (CC BY-SA 3.0). Модель, текстуры, звуки и ИИ в этой игре создаются процедурно.</p><p>Все поверхности создаются при загрузке (PBR: цвет, нормали, AO и шероховатость); все звуки генерируются в реальном времени.</p><button data-a="c">НАЗАД</button>`);
     c.querySelector('button')!.addEventListener('click', () => this.closeModal()); this.open(c, 'cred', onClose);
   }
 }
