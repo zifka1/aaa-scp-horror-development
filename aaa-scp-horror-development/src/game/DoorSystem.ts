@@ -88,30 +88,30 @@ export class DoorSystem {
   playerSide(d: Door, p: THREE.Vector3) { return d.def.wall === 'h' ? Math.sign(p.z - d.def.c) || 1 : -(Math.sign(p.x - d.def.c) || 1); }
 
   prompt(d: Door, near: THREE.Vector3): string {
-    if (d.broken) return d.def.kind === 'open' ? '' : 'DAMAGED DOOR';
+    if (d.broken) return d.def.kind === 'open' ? '' : 'ДВЕРЬ ПОВРЕЖДЕНА';
     const r = this.check(d, false); const nm = d.def.label ? d.def.label + ' — ' : '';
-    if (d.isOpen || d.target > 0.5) return nm + 'CLOSE'; void near;
-    if (!r.ok) return nm + (r.code ? 'ENTER CODE' : r.msg?.split('—')[0].trim() ?? 'LOCKED');
-    return nm + 'OPEN';
+    if (d.isOpen || d.target > 0.5) return nm + 'ЗАКРЫТЬ'; void near;
+    if (!r.ok) return nm + (r.code ? 'ВВЕСТИ КОД' : r.msg?.split('—')[0].trim() ?? 'ЗАПЕРТО');
+    return nm + 'ОТКРЫТЬ';
   }
 
   /** Evaluate lock state. consume=true: unlocking is permanent & uses tools. */
   check(d: Door, consume: boolean): DoorResult {
     const f = this.ctx.flags, def = d.def, lock = def.lock;
-    if (d.electric && !this.ctx.power(d.circuit)) return { ok: false, msg: 'NO POWER' };
-    if (def.airlock) { const p = this.byId.get(def.airlock); if (p && p.open > 0.05) return { ok: false, msg: 'AIRLOCK CYCLING — WAIT' }; }
+    if (d.electric && !this.ctx.power(d.circuit)) return { ok: false, msg: 'НЕТ ПИТАНИЯ' };
+    if (def.airlock) { const p = this.byId.get(def.airlock); if (p && p.open > 0.05) return { ok: false, msg: 'ШЛЮЗ ЦИКЛИРУЕТ — ПОДОЖДИТЕ' }; }
     if (!lock || lock.type === 'none' || f.has('unlocked:' + def.id)) return { ok: true };
     switch (lock.type) {
-      case 'card': if (this.ctx.maxCard() >= lock.level) { if (consume) f.set('unlocked:' + def.id); return { ok: true }; } return { ok: false, msg: `ACCESS DENIED — LEVEL ${lock.level} KEYCARD REQUIRED`, level: lock.level };
-      case 'code': return { ok: false, msg: 'CODE LOCK', code: lock.code, hint: lock.hint };
+      case 'card': if (this.ctx.maxCard() >= lock.level) { if (consume) f.set('unlocked:' + def.id); return { ok: true }; } return { ok: false, msg: `ДОСТУП ЗАПРЕЩЁН — ТРЕБУЕТСЯ КАРТА ${lock.level}-ГО УРОВНЯ`, level: lock.level };
+      case 'code': return { ok: false, msg: 'КОДОВЫЙ ЗАМОК', code: lock.code, hint: lock.hint };
       case 'flag': return f.has(lock.flag) ? { ok: true } : { ok: false, msg: lock.msg };
       case 'jam': if (lock.tool && this.ctx.hasItem(lock.tool)) { if (consume) f.set('unlocked:' + def.id); return { ok: true, tool: lock.tool }; } return { ok: false, msg: lock.msg };
-      case 'power': return this.ctx.power(lock.circuit) ? { ok: true } : { ok: false, msg: 'NO POWER' };
+      case 'power': return this.ctx.power(lock.circuit) ? { ok: true } : { ok: false, msg: 'НЕТ ПИТАНИЯ' };
     }
   }
 
   interact(d: Door, player: THREE.Vector3): DoorResult {
-    if (d.broken) return { ok: false, msg: 'The door is destroyed.' };
+    if (d.broken) return { ok: false, msg: 'Дверь разрушена.' };
     if (d.target > 0.5) { this.close(d); return { ok: true }; }
     const r = this.check(d, true); if (!r.ok) { this.ctx.sound(r.code ? 'beep' : 'door_locked', d.pos); return r; }
     if (r.tool) { this.ctx.sound('metal_scrape', d.pos); this.ctx.sound('bang', d.pos, 0.6); }
@@ -141,7 +141,7 @@ export class DoorSystem {
         if (near) d.autoT = 4; else { d.autoT -= dt; if (d.autoT <= 0 && d.open > 0.95) this.close(d); }
       }
       // reader LEDs
-      if (d.leds.length) { const r = this.check(d, false); const mat = !r.ok && r.msg === 'NO POWER' ? this.amber : r.ok ? this.green : this.red; for (const l of d.leds) if (l.material !== mat) l.material = mat; }
+      if (d.leds.length) { const r = this.check(d, false); const mat = !r.ok && r.msg === 'НЕТ ПИТАНИЯ' ? this.amber : r.ok ? this.green : this.red; for (const l of d.leds) if (l.material !== mat) l.material = mat; }
     }
   }
 }
