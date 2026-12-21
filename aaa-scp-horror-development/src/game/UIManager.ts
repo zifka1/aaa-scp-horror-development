@@ -89,7 +89,7 @@ export class UIManager {
   closeModal() { if (!this.modal) return; this.modal.remove(); this.modal = null; this.camCanvas = undefined; const c = this.modalClose; this.modalClose = undefined; c?.(); }
 
   doc(d: DocDef, onClose: () => void) {
-    const c = el(`paper ${d.style ?? 'memo'}`, `<div class="p-head">${d.from ? `<span>FROM: ${esc(d.from)}</span>` : ''}${d.date ? `<span>${esc(d.date)}</span>` : ''}</div><h3>${esc(d.title)}</h3><div class="p-body">${d.body.split('\n').map((l) => (l ? `<p>${esc(l)}</p>` : '<br>')).join('')}</div><div class="p-foot">[E / ESC] закрыть</div>`);
+    const c = el(`paper ${d.style ?? 'memo'}`, `<div class="p-head">${d.from ? `<span>ОТ: ${esc(d.from)}</span>` : ''}${d.date ? `<span>${esc(d.date)}</span>` : ''}</div><h3>${esc(d.title)}</h3><div class="p-body">${d.body.split('\n').map((l) => (l ? `<p>${esc(l)}</p>` : '<br>')).join('')}</div><div class="p-foot">[E / ESC] закрыть</div>`);
     this.open(c, 'doc', onClose);
   }
 
