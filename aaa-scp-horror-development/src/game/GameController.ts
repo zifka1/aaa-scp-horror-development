@@ -284,6 +284,7 @@ export class GameController {
     if (!this.W) return;
     this.W.player.enabled = false;
     this.W.player.keys.clear();
+    this.pointerOverlay.style.display = 'none';
     // Read-only documents/maps can stay in FPS mode. Interactive panels
     // release the cursor so their buttons and sliders can be used.
     if (!keepPointerLock && document.pointerLockElement === this.canvas) {
