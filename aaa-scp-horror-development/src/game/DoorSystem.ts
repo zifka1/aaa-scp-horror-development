@@ -26,11 +26,45 @@ export class Door {
 export class DoorSystem {
   doors: Door[] = []; byId = new Map<string, Door>(); scene = new THREE.Group();
   private amber!: THREE.Material; private red!: THREE.Material; private green!: THREE.Material;
+  private geometries: THREE.BufferGeometry[] = [];
+  private doorMaterials = new Map<string, THREE.Material>();
   constructor(private level: LevelManager, private mats: MaterialLibrary, private ctx: DoorCtx) {}
+
+  private materialForDoor(name: string): THREE.Material {
+    const cached = this.doorMaterials.get(name);
+    if (cached) return cached;
+    const source = this.mats.get(name);
+    if (!(source instanceof THREE.MeshStandardMaterial) || name === 'glass') return source;
+    const material = source.clone();
+    const finish: Record<string, { roughness: number; metalness: number }> = {
+      metalPaint: { roughness: 0.86, metalness: 0.22 },
+      metalDark: { roughness: 0.92, metalness: 0.18 },
+      steel: { roughness: 0.78, metalness: 0.42 },
+      hazard: { roughness: 0.9, metalness: 0.08 },
+    };
+    const settings = finish[name] ?? { roughness: 0.88, metalness: 0.16 };
+    // Keep the generated color/normal/AO maps, but avoid the glossy ORM response
+    // that caused broad, distracting highlights on moving door panels.
+    material.roughnessMap = null;
+    material.metalnessMap = null;
+    material.roughness = settings.roughness;
+    material.metalness = settings.metalness;
+    material.envMapIntensity = 0.18;
+    material.needsUpdate = true;
+    this.doorMaterials.set(name, material);
+    return material;
+  }
+
+  dispose() {
+    this.geometries.forEach((geometry) => geometry.dispose());
+    this.geometries.length = 0;
+    this.doorMaterials.forEach((material) => material.dispose());
+    this.doorMaterials.clear();
+    this.amber?.dispose();
+  }
 
   build() {
     const L = this.level.def; this.red = this.mats.get('emissiveRed'); this.green = this.mats.get('emissiveGreen'); this.amber = new THREE.MeshBasicMaterial({ color: 0xffa020, toneMapped: false });
-    const geoms: THREE.BufferGeometry[] = [];
     L.doors.forEach((def, idx) => {
       const d = new Door(idx, def); this.doors.push(d); this.byId.set(def.id, d); d.rooms = this.level.doorRooms.get(def.id) ?? [];
       if (def.kind === 'window') return;
@@ -38,7 +72,7 @@ export class DoorSystem {
       d.head = def.kind === 'hatch' ? 1.6 : def.kind === 'open' ? 3 : (def.h ?? (def.kind === 'blast' || def.kind === 'elevator' ? 2.4 : WORLD.doorH));
       d.speed = def.kind === 'manual' ? 1.5 : def.kind === 'blast' ? 0.5 : def.kind === 'elevator' ? 1.1 : def.kind === 'hatch' ? 1.2 : 1.9;
       if (def.kind === 'open') { d.broken = true; d.open = d.target = 1; return; }
-      const M = (mat: string, w: number, h: number, t: number, x: number, y: number, z: number, parent: THREE.Object3D, scale = 1) => { const g = new THREE.BoxGeometry(w, h, t); worldUV(g, scale); const m = new THREE.Mesh(g, this.mats.get(mat)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); geoms.push(g); return m; };
+      const M = (mat: string, w: number, h: number, t: number, x: number, y: number, z: number, parent: THREE.Object3D, scale = 1) => { const g = new THREE.BoxGeometry(w, h, t); worldUV(g, scale); const m = new THREE.Mesh(g, this.materialForDoor(mat)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); this.geometries.push(g); return m; };
       const w = def.w, h = d.head - 0.02;
       const mover = (obj: THREE.Object3D) => { d.root.add(obj); d.movers.push(obj); };
       if (def.kind === 'manual' || def.kind === 'hatch') {
@@ -60,7 +94,7 @@ export class DoorSystem {
       const needsReader = !!def.lock && def.lock.type !== 'none' || d.electric;
       if (needsReader) for (const side of [-1, 1]) {
         const x = -w / 2 - 0.22; const rg = new THREE.Group(); rg.position.set(x, 1.15, side * (T() / 2 + 0.02)); rg.rotation.y = side > 0 ? 0 : Math.PI; d.root.add(rg);
-        M('metalDark', 0.1, 0.18, 0.04, 0, 0, 0, rg); const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.012), this.red); led.position.set(0, 0.05, 0.026); rg.add(led); d.leds.push(led); geoms.push(led.geometry);
+        M('metalDark', 0.1, 0.18, 0.04, 0, 0, 0, rg); const led = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.012), this.red); led.position.set(0, 0.05, 0.026); rg.add(led); d.leds.push(led); this.geometries.push(led.geometry);
         M('steel', 0.07, 0.02, 0.01, 0, -0.03, 0.025, rg);
       }
       const head = d.head; const hw = def.w / 2; const c = this.level.collision.box(horiz ? [def.at - hw, 0, def.c - T() / 2] : [def.c - T() / 2, 0, def.at - hw], horiz ? [def.at + hw, head, def.c + T() / 2] : [def.c + T() / 2, head, def.at + hw], 'door', true, true);
