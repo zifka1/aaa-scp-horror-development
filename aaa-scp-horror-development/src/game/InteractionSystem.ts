@@ -27,12 +27,12 @@ export class InteractionSystem {
   }
   label(d: InteractDef): string {
     switch (d.type) {
-      case 'pickup': return `TAKE — ${d.label ?? ITEM_NAMES[d.item ?? ''] ?? 'Item'}`;
-      case 'doc': return this.flags.has('read:' + d.doc) ? 'READ AGAIN' : 'READ DOCUMENT';
-      case 'terminal': return 'USE TERMINAL';
-      case 'container': return d.code ? 'LOCKED — ENTER COMBINATION' : 'OPEN';
-      case 'puzzle': return `OPERATE — ${d.label}`;
-      default: return d.label ?? 'USE';
+      case 'pickup': return `ВЗЯТЬ — ${d.label ?? ITEM_NAMES[d.item ?? ''] ?? 'Предмет'}`;
+      case 'doc': return this.flags.has('read:' + d.doc) ? 'ПРОЧИТАТЬ ЕЩЁ РАЗ' : 'ПРОЧИТАТЬ ДОКУМЕНТ';
+      case 'terminal': return 'ИСПОЛЬЗОВАТЬ ТЕРМИНАЛ';
+      case 'container': return d.code ? 'ЗАПЕРТО — ВВЕСТИ КОД' : 'ОТКРЫТЬ';
+      case 'puzzle': return `УПРАВЛЯТЬ — ${d.label}`;
+      default: return d.label ?? 'ИСПОЛЬЗОВАТЬ';
     }
   }
   private tmp = new THREE.Vector3(); private dir = new THREE.Vector3(); private cp = new THREE.Vector3();
