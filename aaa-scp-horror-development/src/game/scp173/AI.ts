@@ -73,7 +73,7 @@ export class SCP173AI {
       this.phaseT -= dt;
       if (this.phase === 'pause' && this.phaseT <= 0) { this.phase = 'burst'; this.phaseT = rand(0.22, 0.5); this.state = dist < 16 && aggr > 0.5 ? 'PURSUING' : 'STALKING'; this.hooks.scrape(this.pos, dist, this.phaseT); this.scrapeT = 0; }
       else if (this.phase === 'burst' && this.phaseT <= 0) { this.phase = 'pause'; this.phaseT = rand(0.35, 1.0) * (1.55 - aggr) * farPause; if (this.moving) { this.moving = false; this.hooks.stop(this.pos); } }
-      if (this.phase === 'pause') { if (this.state !== 'SEARCHING') this.state = 'WAITING'; return; }
+      if (this.phase === 'pause') { if (this.moving) { this.moving = false; this.stepT = 0; this.hooks.stop(this.pos); } if (this.state !== 'SEARCHING') this.state = 'WAITING'; return; }
     }
     // --- path
     this.pathT -= dt; if (this.pathT <= 0 || (this.path.length === 0)) { this.repath(c.player); this.pathT = 0.4; }
@@ -121,5 +121,5 @@ export class SCP173AI {
     if (d > 0.55 && t < 0.3) { const s = Math.min(d - 0.55, 9 * dt); this.x += dx / d * s; this.z += dz / d * s; }
     this.yaw = Math.atan2(dx, dz); this.model.body.rotation.x = 0.35; this.model.body.rotation.z = Math.sin(t * 38) * 0.05; this.sync();
   }
-  reset() { this.despawn(); this.path = []; this.aggression = 0; this.hold = 0; this.speedMul = 1; this.everSeen = false; this.attackT = -1; this.obsT = 0; this.unobsT = 0; }
+  reset() { this.despawn(); this.path = []; this.aggression = 0; this.hold = 0; this.speedMul = 1; this.everSeen = false; this.attackT = -1; this.obsT = 0; this.unobsT = 0; this.stepT = 0; }
 }
