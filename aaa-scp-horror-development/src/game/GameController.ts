@@ -47,14 +47,29 @@ export class GameController {
   private frameId = 0;
   private readonly handleResize = () => this.resize();
   private readonly handleKeyDown = (e: KeyboardEvent) => this.onKey(e);
+  private readonly handleCanvasClick = () => this.requestMouseLock();
+  private readonly handlePointerLockChange = () => this.showPointerPrompt();
+  private readonly handlePointerLockError = () => this.showPointerPrompt();
+  private pointerOverlay!: HTMLButtonElement;
+
   constructor(private container: HTMLElement) {
     this.canvas = document.createElement('canvas'); this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'; container.appendChild(this.canvas);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.ui = new UIManager(container);
+    this.pointerOverlay = document.createElement('button');
+    this.pointerOverlay.type = 'button';
+    this.pointerOverlay.className = 'pointer-resume';
+    this.pointerOverlay.textContent = 'CLICK TO CAPTURE MOUSE';
+    this.pointerOverlay.style.cssText = 'position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;background:rgba(8,16,11,.94);border:1px solid #8da995;color:#dce9dc;font:12px Consolas,monospace;letter-spacing:2px;cursor:pointer;pointer-events:auto;display:none;';
+    this.pointerOverlay.addEventListener('click', this.handleCanvasClick);
+    this.ui.root.appendChild(this.pointerOverlay);
     this.audio.volume = this.settings.volume;
     this.api = this.makeApi();
     window.addEventListener('resize', this.handleResize);
     document.addEventListener('keydown', this.handleKeyDown);
+    document.addEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.addEventListener('pointerlockerror', this.handlePointerLockError);
+    this.canvas.addEventListener('click', this.handleCanvasClick);
 
     (window as any).__scp = this; this.showMenu();
   }
@@ -62,6 +77,8 @@ export class GameController {
   /* ---------------------------------------------------------------- menu & lifecycle ---------------------------------------------------------------- */
   showMenu() {
     this.state = 'menu';
+    this.pointerOverlay.style.display = 'none';
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
     this.ui.showHud(false); this.ui.closeModal();
     this.ui.menu(this.save.has(), { onNew: () => this.start('new'), onContinue: () => this.start('continue'), onSettings: () => this.openSettings(false), onCredits: () => this.ui.credits(() => { /* */ }) });
   }
@@ -90,7 +107,13 @@ export class GameController {
   }
 
   async start(mode: 'new' | 'continue' | 'retry') {
-    if (this.disposed || this.state === 'loading') return; this.state = 'loading'; this.audio.init(); this.ui.closeModal();
+    if (this.disposed || this.state === 'loading') return;
+    this.state = 'loading';
+    this.audio.init();
+    this.ui.closeModal();
+    // Request pointer lock inside the menu button's original click handler,
+    // before asset loading awaits and the browser's user activation expires.
+    this.requestMouseLock();
     const q = QUALITY[this.settings.quality];
     if (!this.mats || this.matsQuality !== this.settings.quality) { this.mats?.dispose(); this.mats = new MaterialLibrary(); this.matsQuality = this.settings.quality; await this.mats.load(q, (p, l) => this.ui.loading(p * 0.8, l)); }
     this.ui.loading(0.82, 'Assembling facility geometry…'); await new Promise((r) => setTimeout(r, 20));
@@ -103,7 +126,7 @@ export class GameController {
     if (data && data.scp) { /* the checkpoint event re-spawns the sculpture */ W.ai.aggression = data.aggr * 0.7; }
     this.ui.clearScreen(); this.ui.showHud(true); this.state = 'playing'; this.fade = 1; this.fadeTarget = 0; p.enabled = true; this.last = performance.now(); this.hintCd = 0;
     this.ui.setObjective(this.objectives.current?.text ?? ''); this.ui.objective(this.objectives.current?.text ?? '', this.objectives.chapter);
-    // The game uses ordinary mouse movement; it never captures the cursor.
+    this.showPointerPrompt();
     if (!this.running) { this.running = true; requestAnimationFrame((t) => this.loop(t)); }
     if (mode === 'new') this.ui.toast('You wake up on the floor. The bodycam is recording.', 5);
   }
@@ -159,7 +182,12 @@ export class GameController {
 
     window.removeEventListener('resize', this.handleResize);
     document.removeEventListener('keydown', this.handleKeyDown);
-
+    document.removeEventListener('pointerlockchange', this.handlePointerLockChange);
+    document.removeEventListener('pointerlockerror', this.handlePointerLockError);
+    this.canvas.removeEventListener('click', this.handleCanvasClick);
+    this.pointerOverlay.removeEventListener('click', this.handleCanvasClick);
+    this.pointerOverlay.remove();
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
 
     // Do not run modal close callbacks while React is unmounting the game.
     this.ui.modalClose = undefined;
@@ -210,14 +238,17 @@ export class GameController {
     this.ui.toast('CHECKPOINT SAVED', 2.5);
   }
   private onAttack(p: THREE.Vector3) {
-    if (this.state !== 'playing') return; this.state = 'dying'; this.deathT = 0; this.W.player.killCam(p.x, p.z); this.audio.play('attack', { vol: 1.3 }); this.ui.setPrompt(null); this.ui.closeModal(); this.terminalOpen = false;
+    if (this.state !== 'playing') return;
+    this.state = 'dying';
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock();
+    this.deathT = 0; this.W.player.killCam(p.x, p.z); this.audio.play('attack', { vol: 1.3 }); this.ui.setPrompt(null); this.ui.closeModal(); this.terminalOpen = false;
   }
   private updateDying(dt: number) {
     const W = this.W; this.deathT += dt; const t = this.deathT;
     W.post.set({ flash: t < 0.12 ? 0.9 : Math.max(0, 0.9 - (t - 0.12) * 4), dead: clamp((t - 0.5) / 1.2, 0, 1), fade: clamp((t - 1.5) / 0.6, 0, 1), glitch: t > 0.4 ? 1 : 0 });
     if (t > 2.3 && this.state === 'dying') { this.state = 'dead'; this.deaths++; this.ui.showHud(false); this.ui.death(this.deaths, { onRetry: () => this.start(this.save.has() ? 'retry' : 'new'), onMenu: () => this.showMenu() }, this.save.has()); }
   }
-  win() { if (this.ending) return; this.ending = true; this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
+  win() { if (this.ending) return; this.ending = true; if (document.pointerLockElement === this.canvas) document.exitPointerLock(); this.ui.subtitle('', 'Cold air. The sky. Behind you, the gate closes.', 6); this.W.player.enabled = false; this.fadeTarget = 1; setTimeout(() => { this.state = 'ended'; this.ending = false; this.ui.showHud(false); const m = Math.floor(this.elapsed / 60); this.ui.ending(`Time on tape: ${m} min · Deaths: ${this.deaths} · Manual blinks: ${this.W.blink.manualCount}`, () => { this.save.clear(); this.showMenu(); }); }, 3500); }
 
   /* ---------------------------------------------------------------- input ---------------------------------------------------------------- */
   private onKey(e: KeyboardEvent) {
@@ -231,18 +262,43 @@ export class GameController {
     if (e.code === 'Tab') { e.preventDefault(); this.openMap(); } if (e.code === 'KeyT') this.radioHint();
     if (e.code === 'KeyV') this.ui.debug(this.ui.debug.length ? '' : '');
   }
-  private enterUI() {
-    // Keep the normal system cursor available while a note, keypad, map,
-    // terminal, or other interface is open.
+  private showPointerPrompt() {
+    if (!this.pointerOverlay) return;
+    const visible = this.state === 'playing' && !this.ui.isModal &&
+      document.pointerLockElement !== this.canvas;
+    this.pointerOverlay.style.display = visible ? 'block' : 'none';
+  }
+
+  private requestMouseLock() {
+    if (this.state !== 'loading' && this.state !== 'playing') return;
+    if (this.ui.isModal || document.pointerLockElement === this.canvas) return;
+    try {
+      const request = this.canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+      request?.catch?.(() => this.showPointerPrompt());
+    } catch {
+      this.showPointerPrompt();
+    }
+  }
+
+  private enterUI(keepPointerLock = false) {
     if (!this.W) return;
     this.W.player.enabled = false;
     this.W.player.keys.clear();
+    // Read-only documents/maps can stay in FPS mode. Interactive panels
+    // release the cursor so their buttons and sliders can be used.
+    if (!keepPointerLock && document.pointerLockElement === this.canvas) {
+      document.exitPointerLock();
+    }
   }
 
   private leaveUI() {
     if (this.state !== 'playing' || !this.W) return;
     this.W.player.keys.clear();
     this.W.player.enabled = true;
+    // If this close came from a click, the browser can immediately recapture.
+    // Keyboard closes may be denied; the on-screen button remains as fallback.
+    this.requestMouseLock();
+    this.showPointerPrompt();
   }
   private showPauseMenu() {
     const m = Math.floor(this.elapsed / 60);
@@ -274,7 +330,7 @@ export class GameController {
     const o = this.objectives.current; const h = o ? HINTS[o.id] : 'Keep moving.'; const d = this.audio.radio(h, false); this.ui.subtitle('RADIO', h, Math.max(4, d + 2));
   }
   private openMap() {
-    this.enterUI(); const v = new Set(this.flags.toArray().filter((f) => f.startsWith('visited:')).map((f) => f.slice(8)));
+    this.enterUI(true); const v = new Set(this.flags.toArray().filter((f) => f.startsWith('visited:')).map((f) => f.slice(8)));
     this.ui.map(LEVEL.rooms, v, this.W.player.pos.x, this.W.player.pos.z, this.inv.has('map'), () => { this.leaveUI(); });
   }
 
@@ -297,7 +353,7 @@ export class GameController {
     const W = this.W, p = W.player;
     switch (d.type) {
       case 'pickup': { this.inv.add(d.item!, d.id); this.audio.play('pickup'); this.ui.toast(`Picked up: ${ITEM_NAMES[d.item!] ?? d.item}`); p.batteries = this.inv.batteries; this.refreshPickups(); this.objectives.update(); if (d.item === 'radio') this.ui.toast('Handheld Radio acquired — press T for a hint from Control.', 4); if (d.item === 'map') this.ui.toast('Facility map acquired — press TAB.', 3.5); if (d.item === 'battery' && p.charge < 30) this.ui.toast('Battery acquired — press R to swap.', 3); break; }
-      case 'doc': { const doc = DOCS[d.doc!]; this.audio.play('paper'); this.enterUI(); this.flags.set('read:' + d.doc); this.ui.doc(doc, () => { this.leaveUI(); this.objectives.update(); this.refreshPickups(); }); break; }
+      case 'doc': { const doc = DOCS[d.doc!]; this.audio.play('paper'); this.enterUI(true); this.flags.set('read:' + d.doc); this.ui.doc(doc, () => { this.leaveUI(); this.objectives.update(); this.refreshPickups(); }); break; }
       case 'terminal': this.openTerminal(d); break;
       case 'container': this.useContainer(d); break;
       case 'puzzle': this.usePuzzle(d); break;
