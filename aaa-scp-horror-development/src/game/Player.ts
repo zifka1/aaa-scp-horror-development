@@ -25,7 +25,15 @@ export class PlayerController {
   };
   private readonly handleKeyUp = (e: KeyboardEvent) => this.keys.delete(e.code);
   private readonly handleMouseMove = (e: MouseEvent) => {
-    if (this.enabled && this.locked) { this.mx += e.movementX; this.my += e.movementY; }
+    if (!this.enabled) return;
+    // Escape may release Pointer Lock without a user gesture to reacquire it.
+    // Continue accepting movement while the hidden cursor is over the game canvas.
+    if (!this.locked && this.inputDom) {
+      const r = this.inputDom.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    }
+    this.mx += e.movementX;
+    this.my += e.movementY;
   };
   private readonly handlePointerLockChange = () => {
     this.locked = !!this.inputDom && document.pointerLockElement === this.inputDom;
