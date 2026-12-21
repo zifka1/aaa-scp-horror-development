@@ -62,7 +62,7 @@ export class GameController {
     this.pointerOverlay.type = 'button';
     this.pointerOverlay.className = 'pointer-resume';
     this.pointerOverlay.textContent = 'CLICK TO RESUME MOUSE';
-    this.pointerOverlay.style.cssText = 'position:absolute;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;background:rgba(8,16,11,.94);border:1px solid #8da995;color:#dce9dc;font:12px Consolas,monospace;letter-spacing:2px;cursor:pointer;pointer-events:auto;display:none;';
+    this.pointerOverlay.style.cssText = 'position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 22px;background:rgba(8,16,11,.94);border:1px solid #8da995;color:#dce9dc;font:12px Consolas,monospace;letter-spacing:2px;cursor:pointer;pointer-events:auto;display:none;';
     this.pointerOverlay.addEventListener('click', this.handleCanvasClick);
     this.ui.root.appendChild(this.pointerOverlay);
     this.audio.volume = this.settings.volume;
@@ -77,7 +77,9 @@ export class GameController {
 
   /* ---------------------------------------------------------------- menu & lifecycle ---------------------------------------------------------------- */
   showMenu() {
-    this.state = 'menu'; this.ui.showHud(false); this.ui.closeModal(); if (document.pointerLockElement) document.exitPointerLock();
+    this.state = 'menu';
+    if (this.pointerOverlay) this.pointerOverlay.style.display = 'none';
+    this.ui.showHud(false); this.ui.closeModal(); if (document.pointerLockElement) document.exitPointerLock();
     this.ui.menu(this.save.has(), { onNew: () => this.start('new'), onContinue: () => this.start('continue'), onSettings: () => this.openSettings(false), onCredits: () => this.ui.credits(() => { /* */ }) });
   }
   openSettings(ingame: boolean) {
