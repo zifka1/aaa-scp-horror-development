@@ -15,26 +15,50 @@ export const DOCS: Record<string, DocDef> = {
   archive_incident: { id: 'archive_incident', title: 'Отчёт об инциденте 173-А', from: 'Архив', style: 'report', body: 'SCP-173: класс «Евклид» → «Кетер», переклассифицирован в 21:34.\nПричины переклассификации: (1) зафиксировано перемещение более чем на 10 м за время одного моргания; (2) объект научился выжидать.\nПротокол наблюдения: не менее трёх наблюдателей. О каждом моргании предупреждать вслух, моргать по очереди.\nДополнение: объекту не нравятся углы, из которых видны две двери. Вам тоже не должны.' },
   security_log: { id: 'security_log', title: 'Пост охраны A — журнал смены', from: 'Сержант Руни', date: '14 NOV 21:36', style: 'log', body: '21:34 — Камера 7: дверь запечатана, статуя ИСЧЕЗЛА. Никто не видел, как она вышла.\n21:35 — Двое наших выведены из строя в служебном коридоре. Лица обращены к южной заслонке.\n21:36 — Locking down the access system. Shutting the Director in. (He wanted to go to the lift.) If someone reads this: the card you need for the Sector A exit is in his safe. I\'m taking the radio and going to the corridor.' },
   maint_sheet: { id: 'maint_sheet', title: 'Узел J-7 — схема переключения', from: 'Техническая служба', style: 'memo', body: 'Чтобы снять блокировку с ЗАСЛОНКИ ШАХТЫ (R-2):\nSW1 ▲ ВВЕРХ\nSW2 ▼ ВНИЗ\nSW3 ▲ ВВЕРХ\nSW4 ▲ ВВЕРХ\nSW5 ▼ ВНИЗ\nSW6 ▼ ВНИЗ\nЗатем нажмите ПРИМЕНИТЬ. Если лампы не загорятся зелёным, верните все переключатели обратно и попробуйте снова. НЕ делайте это, стоя спиной к коридору.' },
-  junction_note: { id: 'junction_note', title: 'Нацарапано на панели', style: 'handwritten', body: 'it comes down the hall when the lights flicker\nthree steps and you hear it\nkeep your eyes on it even if they burn' },
+  junction_note: { id: 'junction_note', title: 'Нацарапано на панели', style: 'handwritten', body: 'оно идёт по коридору, когда мигает свет
+три шага — и ты уже слышишь его
+не отводи взгляд, даже если глаза горят' },
   staff_email: { id: 'staff_email', title: 'Распечатка электронного письма', from: 'д-р Эймс → Dr. Ruiz', date: '14 NOV 17:12', style: 'memo', body: 'Locker L-04 in the Anomaly Test Lab is mine; everything of value is in there, including my Level-3 card (they never give us spares). Combination is on the whiteboard in Lab 1 — yes, I know, I know. Please don\'t take the card to lunch like last time.' },
   store_inventory: { id: 'store_inventory', title: 'Инвентарная ведомость — склад оборудования', style: 'log', body: 'Силовой предохранитель генератора (250 А): выдано 3 шт. → склад, пост охраны C, инженерная мастерская.\nБатарейки для фонаря, упаковка 12 шт.: осталось 2.\nЛом: инженерная мастерская.\nВыдано: очиститель линз, лента, 1 ящик для статуи (пустой).' },
   staff_diary: { id: 'staff_diary', title: 'Личный дневник — доктор Руис', style: 'handwritten', body: 'They made us transfer it by hand. By HAND. I carried the foot of the crate and kept counting my blinks like a child.\nIt moved when Pete sneezed. I\'m writing this in the locker so nobody has to see my face.' },
   lab_board: { id: 'lab_board', title: 'Доска — лаборатория 1', style: 'handwritten', body: 'SUN: calibrate spectrometer\nMON: cultures\nTUE: inventory (L-04 → Ames\' birthday: 26.04. I\'m not saying it again.)\nWED: —\nlocker code L-04: 2 6 0 4' },
-  lab_notes: { id: 'lab_notes', title: 'Журнал испытаний — лаборатория 2', style: 'report', date: '14 NOV', body: 'Sculpture subjected to: infrared, thermal imaging, high-speed camera (2000 fps).\nResult: footage shows nothing. Not a blur. Nothing. One frame it stands in the corner; the next it stands in front of the lens.\nConclusion: observation is not a method, it is a lease.' },
+  lab_notes: { id: 'lab_notes', title: 'Журнал испытаний — лаборатория 2', style: 'report', date: '14 NOV', body: 'Объект подвергнут: инфракрасному сканированию, тепловизионной съёмке, записи высокоскоростной камерой (2000 кадров/с).
+Результат: на записи ничего нет. Даже размытого силуэта. Ничего. На одном кадре он стоит в углу, на следующем — уже перед объективом.
+Вывод: наблюдение — не метод исследования, а лишь временная аренда безопасности.' },
   med_report: { id: 'med_report', title: 'Медицинский отчёт — 3 пострадавших', from: 'Медсестра Патель', style: 'report', body: 'All three found with the same injury: cervical fracture, an instant and clean one. No defensive wounds.\nThe survivors will not close their eyes. One of them has torn his eyelid trying to keep it open.\nPlease remember: you may blink. You must. It\'s just that it needs to be you who chooses when.' },
   proc_log: { id: 'proc_log', title: 'Цех переработки — заметки смены', style: 'log', body: 'Hall is an echo chamber; you hear it before you see it — a scrape like a sack of gravel dragged across concrete. If the sound stops, it\'s behind you.\nFreight lift to Sector C is behind the lobby. Needs a Level-3 card. Lift is slow. It will not be slower than the thing.' },
-  elevator_notice: { id: 'elevator_notice', title: 'ОБЪЯВЛЕНИЕ — ГРУЗОВОЙ ЛИФТ', style: 'memo', body: 'The freight lift to Sector C requires Level-3 clearance.\nThe emergency STAIRWELL (door K) has been disabled after the 2019 incident. The stairwell cannot be used.\n(Stairwell note, in pen: "It can use it.")' },
+  elevator_notice: { id: 'elevator_notice', title: 'ОБЪЯВЛЕНИЕ — ГРУЗОВОЙ ЛИФТ', style: 'memo', body: 'Для грузового лифта в сектор C нужна карта 3-го уровня.
+Аварийная ЛЕСТНИЦА (дверь K) выведена из эксплуатации после инцидента 2019 года. Пользоваться лестницей запрещено.
+(Приписка ручкой: «А оно может».)' },
   gate_log: { id: 'gate_log', title: 'Журнал ворот', style: 'log', body: 'Ворота сектора содержания. Служебный шлюз — две двери никогда не открываются одновременно.' },
   guard_last: { id: 'guard_last', title: 'Охрана — последняя запись', from: 'Рядовой Новак', style: 'handwritten', body: 'I counted. I held my eyes open for 40 minutes. Then the lights flickered and I\'m on the floor.\nIf you find this: the duty code for the control room is on a sticky note in the Observation Gallery. The sculpture came out of Cell 7 through the east wall... but it left the chamber door open for us. It wants us to follow.' },
   tech_note: { id: 'tech_note', title: 'Техническая заметка', style: 'memo', body: 'Щитовая: не включать выключатель 4.' },
   cell_scrawl: { id: 'cell_scrawl', title: 'Нацарапано на стене', style: 'handwritten', body: 'DON\'T BLINK\nDON\'T BLINK\ndon\'t\nit reads you by your eyelids' },
-  guard_note: { id: 'guard_note', title: 'Пост охраны — записка', style: 'memo', body: 'Locker 3 — spare fuse for the generator (Engineering asked for it, nobody ever collected).\nBatteries: left shelf.' },
-  chamber_log: { id: 'chamber_log', title: 'Журнал камеры камеры содержания', style: 'log', body: '21:34:12 — Door seal alarm.\n21:34:13 — Camera 7 feed: SCP-173 present. Three observers.\n21:34:14 — Power fluctuation. Camera 7 feed: empty chamber.\n21:34:15 — Observer 2 neck fracture (reported).\n21:34:17 — Door 7 forced open from INSIDE.' },
+  guard_note: { id: 'guard_note', title: 'Пост охраны — записка', style: 'memo', body: 'Шкафчик 3 — запасной предохранитель для генератора (инженеры просили его, но никто так и не забрал).
+Батарейки: левая полка.' },
+  chamber_log: { id: 'chamber_log', title: 'Журнал камеры камеры содержания', style: 'log', body: '21:34:12 — Тревога уплотнения двери.
+21:34:13 — Камера 7: SCP-173 на месте. Три наблюдателя.
+21:34:14 — Скачок напряжения. Камера 7: камера пуста.
+21:34:15 — Сообщение: наблюдатель № 2 получил травму шеи.
+21:34:17 — Дверь 7 взломана ИЗНУТРИ.' },
   obs_note: { id: 'obs_note', title: 'Клейкая записка', style: 'handwritten', body: 'Control room duty code (changed today):\n7 2 9 1\n— don\'t leave it on the monitor again, Pete' },
-  breach_order: { id: 'breach_order', title: 'ПРИКАЗ ОБ ЭВАКУАЦИИ — командование комплекса', from: 'Командование комплекса', style: 'report', body: 'SECTOR C: Total containment failure. All sector staff proceed to evacuation.\nBackup power must be started manually in Engineering (D). When it starts, the site will enter automatic lockdown. All blast doors in the generator hall will seal. This is by design. The service duct is reachable through maintenance hatch H-12 in the ventilation plant.\nTake a crowbar. The hatch will be corroded.' },
+  breach_order: { id: 'breach_order', title: 'ПРИКАЗ ОБ ЭВАКУАЦИИ — командование комплекса', from: 'Командование комплекса', style: 'report', body: 'СЕКТОР C: полная потеря контроля над содержанием. Всем сотрудникам сектора немедленно пройти к эвакуационным выходам.
+Резервный генератор необходимо вручную запустить в инженерном секторе (D). После запуска комплекс перейдёт в режим автоматической блокировки. Все гермодвери машинного зала закроются — это предусмотрено конструкцией. В служебный канал можно попасть через технический люк H-12 в вентиляционной установке.
+Возьмите лом. Люк проржавел.' },
   emg_log: { id: 'emg_log', title: 'Аварийный коридор — надпись на стене', style: 'handwritten', body: 'D-tunnel is the only way to Engineering. It was already cracked in 2017. If the generators ever start, DON\'T stand in the tunnel.' },
-  eng_log: { id: 'eng_log', title: 'Engineering — foreman\'s log', style: 'log', body: 'Generator needs 3 heavy-duty fuses (250 A), one in each slot on the panel, THEN the start lever.\nBefore that the breaker bank B in the switchgear room must be cold-started in the right order. Sequence is on the clipboard in there.\nHatch H-12 in the vent plant: corroded. Use the crowbar.' },
-  startup_seq: { id: 'startup_seq', title: 'Блок выключателей B — холодный запуск', from: 'Engineering', style: 'memo', body: 'COLD START SEQUENCE:\nB1 ON\nB2 ON\nB3 OFF\nB4 ON\nB5 OFF\nB6 OFF\nB7 ON\nB8 ON\nThen apply. Green lamps = ready for generator.' },
+  eng_log: { id: 'eng_log', title: 'Engineering — foreman\'s log', style: 'log', body: 'Для генератора нужны три силовых предохранителя (250 А) — по одному в каждый разъём на панели, а ЗАТЕМ рычаг запуска.
+Перед этим необходимо выполнить холодный запуск блока выключателей B в щитовой, соблюдая правильную последовательность. Она указана на планшете в комнате.
+Люк H-12 в вентиляционной установке проржавел. Используйте лом.' },
+  startup_seq: { id: 'startup_seq', title: 'Блок выключателей B — холодный запуск', from: 'Engineering', style: 'memo', body: 'ПОСЛЕДОВАТЕЛЬНОСТЬ ХОЛОДНОГО ЗАПУСКА:
+B1 ВКЛ.
+B2 ВКЛ.
+B3 ВЫКЛ.
+B4 ВКЛ.
+B5 ВЫКЛ.
+B6 ВЫКЛ.
+B7 ВКЛ.
+B8 ВКЛ.
+Затем нажмите «ПРИМЕНИТЬ». Зелёные индикаторы означают, что генератор готов к запуску.' },
   serv_log: { id: 'serv_log', title: 'Обрезок бумаги', style: 'handwritten', body: 'long. narrow. no corners. no cover.\nrun when you\'re sure it\'s still in the doorway.\nit moves the second you\'re not looking at it. it MOVES.' },
   evac_log: { id: 'evac_log', title: 'Коридор эвакуации — последняя запись по радио', style: 'log', date: '14 NOV 22:15', body: 'It came from the ventilation lines. I don\'t know how. Nobody was looking.\nPillars every 12 m. Use them: it can\'t see you, but you can see it past the edge.\nGate key is in the Последний пост охраны. The airlock needs the override code the guard wrote down.' },
   barracks_note: { id: 'barracks_note', title: 'Казарма — доска', style: 'handwritten', body: 'We\'re waiting for the Foundation recovery team.\nIf you are reading this and it\'s dark — go to the guard post, take the key, GO.' },
