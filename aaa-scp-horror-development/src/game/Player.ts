@@ -274,7 +274,7 @@ export class PlayerController {
     const stride = this.phase;
     this.bodyRig.position.set(
       Math.sin(stride) * 0.009 * motion,
-      Math.sin(stride * 2) * 0.012 * motion - this.crouch * 0.018,
+      -0.42 + Math.sin(stride * 2) * 0.012 * motion - this.crouch * 0.018,
       0,
     );
     this.bodyRig.rotation.set(
