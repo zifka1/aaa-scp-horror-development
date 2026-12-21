@@ -15,8 +15,13 @@ export class PlayerController {
   keys = new Set<string>(); enabled = false; locked = false;
   camera: THREE.PerspectiveCamera; sens = 1; invertY = false; bob = 1; shake = 0; impulse = 0;
   private phase = 0; private lastStep = 0; private t = 0; private mx = 0; private my = 0; private tmpQ = new THREE.Quaternion(); private tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
-  // Camera-bound first-person body and the right arm holding the flashlight.
+  // The torso and legs live in world space below the camera; only the flashlight arm is camera-bound.
   private bodyRig = new THREE.Group();
+  private torsoRig = new THREE.Group();
+  private leftLegRig = new THREE.Group();
+  private rightLegRig = new THREE.Group();
+  private leftShinRig = new THREE.Group();
+  private rightShinRig = new THREE.Group();
   private armRig = new THREE.Group();
   private viewGeometries: THREE.BufferGeometry[] = [];
   private viewMaterials: THREE.Material[] = [];
@@ -73,7 +78,7 @@ export class PlayerController {
     this.cone = new THREE.Mesh(cg, this.coneMat); this.cone.frustumCulled = false; this.cone.renderOrder = 6; this.flashRig.add(this.cone);
     this.flash.position.set(0, 0, -0.355);
     this.cone.position.copy(this.flash.position);
-    this.buildViewModel();
+    this.buildViewModel(scene);
     this.flashRig.position.copy(this.camera.position);
   }
 
@@ -153,13 +158,20 @@ export class PlayerController {
     );
   }
 
-  /** Procedural first-person security uniform, right arm, and a fully modelled handheld torch. */
-  private buildViewModel() {
-    this.bodyRig.name = 'first-person-body';
-    this.camera.add(this.bodyRig);
+  /** World-space lower-body uniform plus a slimmer camera-bound arm holding the torch. */
+  private buildViewModel(scene: THREE.Scene) {
+    this.bodyRig.name = 'first-person-world-body';
+    scene.add(this.bodyRig);
+    this.bodyRig.add(this.torsoRig);
+    this.torsoRig.name = 'first-person-torso';
 
     const uniform = this.makeViewMaterial(0x46504c, 0.94, 0.02, 0x111713);
     const uniformDark = this.makeViewMaterial(0x303a38, 0.9, 0.03, 0x0c1110);
+    const pants = this.makeViewMaterial(0x343d3b, 0.96, 0.01, 0x0b100e);
+    const pantsLight = this.makeViewMaterial(0x4b5550, 0.94, 0.01);
+    const kneePad = this.makeViewMaterial(0x20282a, 0.88, 0.08);
+    const boot = this.makeViewMaterial(0x111719, 0.72, 0.12);
+    const bootEdge = this.makeViewMaterial(0x303a3d, 0.78, 0.16);
     const vest = this.makeViewMaterial(0x20292d, 0.9, 0.08, 0x080d10);
     const vestEdge = this.makeViewMaterial(0x11191c, 0.78, 0.12);
     const webbing = this.makeViewMaterial(0x59615a, 0.92, 0.02);
@@ -175,61 +187,99 @@ export class PlayerController {
     const torchBlack = this.makeViewMaterial(0x080c0f, 0.5, 0.35);
     const zipper = this.makeViewMaterial(0x9a9e96, 0.5, 0.55);
 
-    // Torso sits below the camera line, so it frames the bottom of the image without hiding the corridor.
-    this.addViewBox(this.bodyRig, uniform, [0, -0.91, -1.04], [0.82, 0.76, 0.30]);
-    this.addViewBox(this.bodyRig, uniformDark, [0, -0.56, -0.99], [0.92, 0.24, 0.31]);
-    this.addViewBox(this.bodyRig, uniformDark, [0, -1.27, -1.04], [0.76, 0.12, 0.29]);
-    this.addViewBox(this.bodyRig, uniform, [0, -0.51, -0.88], [0.36, 0.18, 0.25]);
+    // Torso: its real position is below the chest-height camera. It naturally leaves the
+    // forward view clear and enters the frame only when the player looks down.
+    this.addViewBox(this.torsoRig, uniform, [0, 0.91, -0.075], [0.76, 0.62, 0.32]);
+    this.addViewBox(this.torsoRig, uniformDark, [0, 0.595, -0.06], [0.72, 0.12, 0.31]);
+    this.addViewBox(this.torsoRig, uniform, [0, 1.13, -0.045], [0.73, 0.23, 0.31]);
     for (const side of [-1, 1]) {
-      this.addViewBox(this.bodyRig, uniformDark, [side * 0.405, -0.62, -0.92], [0.24, 0.22, 0.32], [0, 0, side * -0.08]);
-      this.addViewBox(this.bodyRig, vestEdge, [side * 0.38, -0.76, -0.78], [0.12, 0.48, 0.08]);
-      this.addViewBox(this.bodyRig, webbing, [side * 0.235, -0.76, -0.755], [0.065, 0.58, 0.035], [0, 0, side * -0.035]);
-      this.addViewBox(this.bodyRig, vest, [side * 0.19, -1.03, -0.78], [0.22, 0.17, 0.12]);
-      this.addViewBox(this.bodyRig, vestEdge, [side * 0.19, -1.03, -0.713], [0.18, 0.115, 0.012]);
-      this.addViewBox(this.bodyRig, fabricLight, [side * 0.19, -0.96, -0.704], [0.13, 0.012, 0.008]);
-      this.addViewBox(this.bodyRig, patch, [side * 0.465, -0.62, -0.75], [0.13, 0.12, 0.025]);
+      this.addViewBox(this.torsoRig, uniformDark, [side * 0.36, 1.075, -0.055], [0.24, 0.23, 0.29], [0, 0, side * -0.12]);
+      this.addViewBox(this.torsoRig, vestEdge, [side * 0.285, 1.08, -0.17], [0.08, 0.22, 0.07]);
+      this.addViewBox(this.torsoRig, webbing, [side * 0.22, 1.08, -0.18], [0.055, 0.24, 0.035], [0, 0, side * -0.08]);
     }
 
-    // Front plate carrier, padded seams, straps, pouches, name tab and a small facility insignia.
-    this.addViewBox(this.bodyRig, vest, [0, -0.80, -0.835], [0.61, 0.55, 0.13]);
-    this.addViewBox(this.bodyRig, vestEdge, [0, -0.505, -0.83], [0.38, 0.045, 0.13]);
-    this.addViewBox(this.bodyRig, vestEdge, [0, -1.085, -0.83], [0.58, 0.035, 0.13]);
-    this.addViewBox(this.bodyRig, webbing, [0, -0.71, -0.752], [0.56, 0.045, 0.025]);
-    this.addViewBox(this.bodyRig, webbing, [0, -0.92, -0.752], [0.56, 0.035, 0.025]);
-    this.addViewBox(this.bodyRig, zipper, [0, -0.79, -0.754], [0.012, 0.43, 0.016]);
-    this.addViewBox(this.bodyRig, patchMark, [-0.465, -0.62, -0.733], [0.075, 0.012, 0.008]);
-    this.addViewBox(this.bodyRig, patchMark, [-0.465, -0.645, -0.733], [0.075, 0.012, 0.008]);
-    this.addViewBox(this.bodyRig, patch, [0.0, -0.57, -0.73], [0.16, 0.075, 0.018]);
-    this.addViewBox(this.bodyRig, patchMark, [0.0, -0.57, -0.717], [0.095, 0.009, 0.006]);
-    this.addViewBox(this.bodyRig, vestEdge, [-0.31, -0.79, -0.765], [0.12, 0.30, 0.07]);
-    this.addViewBox(this.bodyRig, buckle, [-0.31, -0.79, -0.72], [0.035, 0.075, 0.018]);
-    this.addViewBox(this.bodyRig, vestEdge, [0.31, -0.79, -0.765], [0.12, 0.30, 0.07]);
-    this.addViewBox(this.bodyRig, buckle, [0.31, -0.79, -0.72], [0.035, 0.075, 0.018]);
+    // Plate carrier, shoulder straps, stitching, centre zipper and chest pouches.
+    this.addViewBox(this.torsoRig, vest, [0, 0.91, -0.245], [0.58, 0.52, 0.075]);
+    this.addViewBox(this.torsoRig, vestEdge, [0, 1.17, -0.245], [0.4, 0.035, 0.08]);
+    this.addViewBox(this.torsoRig, vestEdge, [0, 0.65, -0.245], [0.55, 0.03, 0.08]);
+    this.addViewBox(this.torsoRig, webbing, [0, 1.035, -0.292], [0.52, 0.04, 0.025]);
+    this.addViewBox(this.torsoRig, webbing, [0, 0.81, -0.292], [0.52, 0.035, 0.025]);
+    this.addViewBox(this.torsoRig, zipper, [0, 0.92, -0.294], [0.012, 0.4, 0.012]);
+    this.addViewBox(this.torsoRig, patchMark, [-0.44, 1.075, -0.225], [0.07, 0.012, 0.008]);
+    this.addViewBox(this.torsoRig, patchMark, [-0.44, 1.05, -0.225], [0.07, 0.012, 0.008]);
+    this.addViewBox(this.torsoRig, patch, [0, 1.11, -0.294], [0.16, 0.07, 0.018]);
+    this.addViewBox(this.torsoRig, patchMark, [0, 1.11, -0.305], [0.09, 0.008, 0.006]);
+    for (const side of [-1, 1]) {
+      this.addViewBox(this.torsoRig, vestEdge, [side * 0.205, 0.77, -0.295], [0.17, 0.16, 0.075]);
+      this.addViewBox(this.torsoRig, vest, [side * 0.205, 0.765, -0.337], [0.145, 0.12, 0.012]);
+      this.addViewBox(this.torsoRig, buckle, [side * 0.285, 0.77, -0.347], [0.025, 0.06, 0.015]);
+      this.addViewBox(this.torsoRig, fabricLight, [side * 0.205, 0.725, -0.347], [0.09, 0.008, 0.006]);
+    }
+    this.addViewBox(this.torsoRig, vestEdge, [-0.31, 0.97, -0.26], [0.12, 0.26, 0.065]);
+    this.addViewBox(this.torsoRig, buckle, [-0.31, 0.97, -0.302], [0.035, 0.055, 0.018]);
 
-    // Radio clipped to the left chest with an antenna, speaker grill and a cable.
-    this.addViewBox(this.bodyRig, torchBlack, [-0.33, -0.67, -0.69], [0.105, 0.17, 0.06]);
-    this.addViewBox(this.bodyRig, fabricLight, [-0.33, -0.64, -0.655], [0.065, 0.035, 0.008]);
-    this.addViewMesh(this.bodyRig, new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6), torchBlack, [-0.36, -0.53, -0.69], [0, 0, -0.08]);
-    for (let i = 0; i < 3; i++) this.addViewBox(this.bodyRig, gloveSeam, [-0.35 + i * 0.018, -0.70, -0.652], [0.008, 0.05, 0.006]);
+    // Radio clipped to the left chest.
+    this.addViewBox(this.torsoRig, torchBlack, [-0.34, 1.06, -0.27], [0.085, 0.145, 0.05]);
+    this.addViewBox(this.torsoRig, fabricLight, [-0.34, 1.08, -0.298], [0.055, 0.028, 0.006]);
+    this.addViewMesh(this.torsoRig, new THREE.CylinderGeometry(0.0035, 0.0035, 0.09, 6), torchBlack, [-0.365, 1.18, -0.27], [0, 0, -0.08]);
+    for (let i = 0; i < 3; i++) {
+      this.addViewBox(this.torsoRig, gloveSeam, [-0.36 + i * 0.016, 1.02, -0.301], [0.006, 0.035, 0.005]);
+    }
 
-    // Right sleeve is a connected two-piece rig; it remains attached to the torch during camera turns.
+    // Belt and hip line sit below the vest, so the silhouette reads as a complete body when looking down.
+    this.addViewBox(this.torsoRig, pants, [0, 0.56, -0.035], [0.68, 0.16, 0.35]);
+    this.addViewBox(this.torsoRig, vestEdge, [0, 0.625, -0.22], [0.62, 0.045, 0.045]);
+    this.addViewBox(this.torsoRig, buckle, [0, 0.62, -0.255], [0.085, 0.075, 0.025]);
+    this.addViewBox(this.torsoRig, vest, [-0.25, 0.52, -0.18], [0.15, 0.16, 0.09]);
+    this.addViewBox(this.torsoRig, vest, [0.25, 0.52, -0.18], [0.15, 0.16, 0.09]);
+
+    // Two articulated trouser legs. Each thigh and shin pivots independently for alternating steps.
+    const buildLeg = (upper: THREE.Group, lower: THREE.Group, side: number) => {
+      upper.position.set(side * 0.17, 0.57, -0.045);
+      this.bodyRig.add(upper);
+      this.addViewLimb(upper, pants, [0, 0, 0], [0, -0.32, -0.025], 0.105, 0.092);
+      this.addViewSphere(upper, pantsLight, [side * 0.025, -0.15, -0.055], [0.085, 0.18, 0.075]);
+      this.addViewBox(upper, kneePad, [0, -0.295, -0.105], [0.145, 0.13, 0.055]);
+      this.addViewBox(upper, pantsLight, [side * 0.09, -0.20, -0.095], [0.045, 0.12, 0.025]);
+      this.addViewBox(upper, vestEdge, [0, -0.335, -0.085], [0.19, 0.035, 0.08]);
+
+      lower.position.set(0, -0.32, -0.025);
+      upper.add(lower);
+      this.addViewLimb(lower, pants, [0, 0, 0], [0, -0.32, -0.045], 0.071, 0.082);
+      this.addViewBox(lower, pantsLight, [side * 0.045, -0.20, -0.065], [0.025, 0.12, 0.02]);
+      this.addViewBox(lower, vestEdge, [0, -0.31, -0.07], [0.15, 0.035, 0.05]);
+
+      // Ankle cuff, structured boot, sole and lace detail.
+      this.addViewBox(lower, bootEdge, [0, -0.335, -0.06], [0.15, 0.07, 0.15]);
+      this.addViewBox(lower, boot, [0, -0.405, -0.13], [0.17, 0.13, 0.30]);
+      this.addViewBox(lower, bootEdge, [0, -0.47, -0.135], [0.175, 0.025, 0.30]);
+      for (let i = 0; i < 3; i++) {
+        this.addViewBox(lower, fabricLight, [0, -0.372 + i * 0.018, -0.275], [0.075 - i * 0.012, 0.008, 0.012]);
+      }
+      this.addViewBox(lower, bootEdge, [0, -0.405, -0.27], [0.15, 0.065, 0.07]);
+    };
+    buildLeg(this.leftLegRig, this.leftShinRig, -1);
+    buildLeg(this.rightLegRig, this.rightShinRig, 1);
+
+    // Right arm stays attached to the camera, but is slimmer and more naturally tapered.
     this.armRig.name = 'first-person-right-arm-and-flashlight';
     this.flashRig.add(this.armRig);
+    this.armRig.scale.set(0.88, 0.88, 0.88);
     const shoulder: [number, number, number] = [0.18, -0.34, -0.70];
     const elbow: [number, number, number] = [0.11, -0.20, -0.43];
     const wrist: [number, number, number] = [0.02, -0.025, -0.145];
-    this.addViewLimb(this.armRig, uniform, shoulder, elbow, 0.105, 0.095);
-    this.addViewLimb(this.armRig, uniformDark, elbow, wrist, 0.085, 0.068);
-    this.addViewSphere(this.armRig, uniformDark, elbow, [0.09, 0.085, 0.09]);
-    this.addViewLimb(this.armRig, vestEdge, [0.025, -0.018, -0.105], [0.015, -0.01, -0.18], 0.078, 0.078);
-    this.addViewBox(this.armRig, glove, [0.015, -0.015, -0.14], [0.13, 0.105, 0.15], [0.16, 0.08, -0.12]);
-    this.addViewBox(this.armRig, gloveSeam, [0.015, 0.034, -0.15], [0.095, 0.012, 0.065]);
-    this.addViewBox(this.armRig, glove, [-0.045, -0.012, -0.19], [0.035, 0.055, 0.075], [0, 0, -0.25]);
-    this.addViewBox(this.armRig, glove, [0.065, -0.012, -0.19], [0.035, 0.055, 0.075], [0, 0, 0.2]);
-    this.addViewBox(this.armRig, glove, [0.015, -0.07, -0.185], [0.12, 0.026, 0.035]);
-    this.addViewBox(this.armRig, gloveSeam, [0.015, -0.084, -0.17], [0.08, 0.006, 0.008]);
+    this.addViewLimb(this.armRig, uniform, shoulder, elbow, 0.071, 0.064);
+    this.addViewLimb(this.armRig, uniformDark, elbow, wrist, 0.056, 0.045);
+    this.addViewSphere(this.armRig, uniformDark, elbow, [0.064, 0.061, 0.065]);
+    this.addViewLimb(this.armRig, vestEdge, [0.025, -0.018, -0.105], [0.015, -0.01, -0.18], 0.058, 0.058);
+    this.addViewBox(this.armRig, glove, [0.015, -0.015, -0.14], [0.105, 0.078, 0.125], [0.16, 0.08, -0.12]);
+    this.addViewBox(this.armRig, gloveSeam, [0.015, 0.023, -0.15], [0.078, 0.009, 0.055]);
+    this.addViewBox(this.armRig, glove, [-0.035, -0.012, -0.19], [0.025, 0.045, 0.065], [0, 0, -0.25]);
+    this.addViewBox(this.armRig, glove, [0.058, -0.012, -0.19], [0.025, 0.045, 0.065], [0, 0, 0.2]);
+    this.addViewBox(this.armRig, glove, [0.015, -0.058, -0.185], [0.095, 0.02, 0.03]);
+    this.addViewBox(this.armRig, gloveSeam, [0.015, -0.069, -0.17], [0.064, 0.005, 0.007]);
 
-    // A substantial metal flashlight: textured grip, machined head, bezel, lens, switch and retention ring.
+    // Compact metal flashlight with machined head, bezel and lens.
     this.addViewCylinder(this.armRig, torchBody, 0.029, 0.031, 0.23, [0.0, 0.015, -0.205], 20);
     this.addViewCylinder(this.armRig, torchGrip, 0.031, 0.031, 0.095, [0.0, 0.015, -0.205], 20);
     this.addViewCylinder(this.armRig, torchBody, 0.045, 0.036, 0.075, [0.0, 0.015, -0.305], 24);
@@ -249,16 +299,31 @@ export class PlayerController {
   private updateViewModel(dt: number) {
     const motion = clamp(this.speed / 3, 0, 1.35);
     const stride = this.phase;
+    const walkSwing = Math.sin(stride) * (this.running ? 0.58 : 0.38) * motion;
+    const leftKnee = Math.max(0, -Math.sin(stride)) * 0.62 * motion + this.crouch * 0.52;
+    const rightKnee = Math.max(0, Math.sin(stride)) * 0.62 * motion + this.crouch * 0.52;
+
+    // Follow the actual player transform. This body does not inherit camera pitch,
+    // so it stays below the view until the player looks down at their feet.
     this.bodyRig.position.set(
-      Math.sin(stride) * 0.009 * motion,
-      Math.sin(stride * 2) * 0.012 * motion - this.crouch * 0.018,
+      this.pos.x + Math.sin(stride) * 0.004 * motion,
+      this.pos.y + Math.sin(stride * 2) * 0.009 * motion,
+      this.pos.z,
+    );
+    this.bodyRig.rotation.set(0, this.camYaw, Math.sin(stride) * 0.008 * motion);
+
+    this.torsoRig.position.set(0, -this.crouch * 0.18, 0);
+    this.torsoRig.rotation.set(
+      this.crouch * 0.12 + Math.sin(stride * 2) * 0.006 * motion,
       0,
+      Math.sin(stride) * 0.008 * motion,
     );
-    this.bodyRig.rotation.set(
-      this.crouch * -0.025 + Math.sin(stride * 2) * 0.004 * motion,
-      Math.sin(stride) * 0.006 * motion,
-      Math.sin(stride) * 0.009 * motion,
-    );
+
+    this.leftLegRig.rotation.x = walkSwing + this.crouch * 0.22;
+    this.rightLegRig.rotation.x = -walkSwing + this.crouch * 0.22;
+    this.leftShinRig.rotation.x = leftKnee;
+    this.rightShinRig.rotation.x = rightKnee;
+
     this.armRig.rotation.set(
       Math.sin(stride * 2 + 0.4) * 0.014 * motion + (this.running ? -0.018 : 0),
       Math.sin(stride + 0.6) * 0.009 * motion,
@@ -395,7 +460,7 @@ export class PlayerController {
     for (const material of this.viewMaterials) material.dispose();
     this.viewGeometries.length = 0;
     this.viewMaterials.length = 0;
-    this.camera.removeFromParent();
+    this.bodyRig.removeFromParent();
     this.flashRig.removeFromParent();
   }
 }
