@@ -108,7 +108,7 @@ D({ id: 'd_director', wall: 'h', c: 18, at: 44, w: 1.1, kind: 'manual', lock: { 
 D({ id: 'd_recep', wall: 'h', c: 22, at: 13, w: 4, kind: 'open' });
 D({ id: 'd_archive', wall: 'h', c: 22, at: 29, w: 1.2, kind: 'slide', lock: { type: 'card', level: 1 } });
 D({ id: 'd_server', wall: 'h', c: 22, at: 41, w: 1.2, kind: 'slide', lock: { type: 'card', level: 1 } });
-D({ id: 'd_security', wall: 'h', c: 22, at: 51, w: 1.2, kind: 'slide', lock: { type: 'flag', flag: 'accessRestored', msg: 'КОНТРОЛЬ ДОСТУПА OFFLINE — restore it from the Server Room' } });
+D({ id: 'd_security', wall: 'h', c: 22, at: 51, w: 1.2, kind: 'slide', lock: { type: 'flag', flag: 'accessRestored', msg: 'КОНТРОЛЬ ДОСТУПА НЕ РАБОТАЕТ — восстановите его через терминал серверной' } });
 D({ id: 'w_security', wall: 'h', c: 22, at: 54.6, w: 2.0, kind: 'window' });
 D({ id: 'd_exitA', wall: 'v', c: 56, at: 20, w: 2.0, kind: 'blast', lock: { type: 'card', level: 2 }, label: 'ВЫХОД ИЗ СЕКТОРА A' });
 // service
@@ -244,7 +244,7 @@ LT('A_archive', 'fluo', 29, 26, 'main', 'none', { dead: true }); LT('A_archive',
 for (let i = 0; i < 5; i++) { P('A_server', 'rack', 38.0 + i * 0.9, 24.0, 2); P('A_server', 'rack', 38.0 + i * 0.9, 32.0, 0); }
 P('A_server', 'console', 44.6, 27.0, 3, { screen: 'G' }); P('A_server', 'chair', 43.5, 27.0, 1); P('A_server', 'cart', 41.5, 28.0, 0); P('A_server', 'bin', 45.4, 23.0); P('A_server', 'pc', 45.5, 32.5, 0);
 W('A_server', 'panel', 'W', 28.0, 1.1, { screen: 'B' }); W('A_server', 'cabletray', 'N', 41, 2.7, { len: 8 }); W('A_server', 'extinguisher', 'E', 31, 1.0); W('A_server', 'vent', 'W', 31.5, 2.0); W('A_server', 'cctv', 'W', 23.5, 2.6);
-DC('A_server', 'sign', 'W', 25.0, 2.2, 1.2, 0.35, 'СЕРВЕРНАЯ\nLIMITED ACCESS'); DC('A_server', 'warning', 'floor', 41.4, 28.0, 3.4, 0.5, 'НЕ ПРОЛИВАТЬ ЖИДКОСТИ');
+DC('A_server', 'sign', 'W', 25.0, 2.2, 1.2, 0.35, 'СЕРВЕРНАЯ\nОГРАНИЧЕННЫЙ ДОСТУП'); DC('A_server', 'warning', 'floor', 41.4, 28.0, 3.4, 0.5, 'НЕ ПРОЛИВАТЬ ЖИДКОСТИ');
 I({ id: 't_server', type: 'terminal', room: 'A_server', x: 44.6, y: 1.0, z: 27.0, term: 't_server' });
 LT('A_server', 'fluo', 41, 25.5, 'main', 'unstable'); LT('A_server', 'fluo', 41, 30.5, 'main', 'none', { dead: true }); LT('A_server', 'red', 45, 23.2, 'emerg'); LT('A_server', 'emerg', 38.5, 28, 'emerg', 'slight');
 
@@ -267,7 +267,7 @@ P('AB_hall', 'crates', 60.5, 21.45); P('AB_hall', 'crate', 63.5, 21.3); P('AB_ha
 P('AB_hall', 'crate', 69.0, 18.7); P('AB_hall', 'crates', 68.4, 18.55); props.pop(); props.pop();
 P('AB_hall', 'barrel', 86.5, 18.55, 0, { color: 'rustM' }); P('AB_hall', 'crate', 91.5, 21.3); P('AB_hall', 'pallet', 79.5, 21.2, 0); props.pop(); P('AB_hall', 'body', 70.5, 20.2, 0, { suit: 'uniform' });
 W('AB_hall', 'pipe', 'N', 62, 0.4, { len: 8 }); W('AB_hall', 'cabletray', 'S', 74, 2.5, { len: 12 }); W('AB_hall', 'fusebox', 'S', 85, 1.2); W('AB_hall', 'extinguisher', 'N', 66, 1.0); W('AB_hall', 'cctv', 'N', 94, 2.6); W('AB_hall', 'panel', 'S', 62.5, 1.2, { screen: 'A', off: true });
-DC('AB_hall', 'sign', 'N', 60, 2.3, 1.2, 0.35, 'СЛУЖЕБНЫЙ КОРИДОР\nAUTHORISED ONLY'); DC('AB_hall', 'warning', 'floor', 94.6, 20, 0.5, 3.4, 'ЗАСЛОНКА'); DC('AB_hall', 'blood', 'floor', 70.5, 20.2, 2.4, 2.4); DC('AB_hall', 'scorch', 'S', 80, 1.4, 3, 2.6); DC('AB_hall', 'water', 'floor', 77, 20.5, 3, 2); DC('AB_hall', 'sign', 'S', 76.5, 2.3, 1.0, 0.35, 'ТЕХ. КОМНАТА ↑');
+DC('AB_hall', 'sign', 'N', 60, 2.3, 1.2, 0.35, 'СЛУЖЕБНЫЙ КОРИДОР\nТОЛЬКО ДЛЯ ДОПУЩЕННЫХ'); DC('AB_hall', 'warning', 'floor', 94.6, 20, 0.5, 3.4, 'ЗАСЛОНКА'); DC('AB_hall', 'blood', 'floor', 70.5, 20.2, 2.4, 2.4); DC('AB_hall', 'scorch', 'S', 80, 1.4, 3, 2.6); DC('AB_hall', 'water', 'floor', 77, 20.5, 3, 2); DC('AB_hall', 'sign', 'S', 76.5, 2.3, 1.0, 0.35, 'ТЕХ. КОМНАТА ↑');
 for (const [x, f, dead] of [[60, 'dying', false], [68, 'none', true], [76, 'unstable', false], [84, 'none', true], [92, 'none', true]] as const) LT('AB_hall', 'fluo', x, 20, 'main', f as Flicker, { dead });
 for (const x of [58.2, 70, 82, 94]) LT('AB_hall', 'emerg', x, x === 58.2 ? 20 : 20.9, 'emerg', x === 82 ? 'unstable' : 'none'); LT('AB_hall', 'red', 95.4, 20, 'emerg');
 I({ id: 'bat_hall', type: 'pickup', room: 'AB_hall', x: 91.5, y: 0.82, z: 21.3, item: 'battery', visual: 'battery', label: 'Батарея' });
@@ -361,7 +361,7 @@ LT('B_proc', 'emerg', 80, 86, 'emerg'); LT('B_proc', 'emerg', 104, 90, 'emerg');
 
 P('B_elev', 'bench2', 110.0, 83.6, 2, undefined); props.pop(); P('B_elev', 'barrier', 112.0, 75.2, 0); P('B_elev', 'crate', 107.0, 74.5); P('B_elev', 'crates', 108.0, 74.6); P('B_elev', 'bin', 107.0, 83.0); P('B_elev', 'cart', 118.0, 82.6, 0); P('B_elev', 'body', 114.5, 80.0, 1, { suit: 'uniform' });
 W('B_elev', 'panel', 'E', 74.0, 1.2, { screen: 'B' }); W('B_elev', 'intercom', 'E', 82, 1.3); W('B_elev', 'extinguisher', 'S', 108, 1.0); W('B_elev', 'cctv', 'W', 76.5, 2.8);
-DC('B_elev', 'warning', 'floor', 118.4, 78, 3.0, 3.4, 'ЛИФТ'); DC('B_elev', 'sign', 'E', 78, 2.5, 2, 0.5, 'ГРУЗОВОЙ ЛИФТ\nTO СЕКТОР C'); DC('B_elev', 'blood', 'floor', 114.5, 80, 2.4, 2.4);
+DC('B_elev', 'warning', 'floor', 118.4, 78, 3.0, 3.4, 'ЛИФТ'); DC('B_elev', 'sign', 'E', 78, 2.5, 2, 0.5, 'ГРУЗОВОЙ ЛИФТ\nВ СЕКТОР C'); DC('B_elev', 'blood', 'floor', 114.5, 80, 2.4, 2.4);
 I({ id: 'i_elev_notice', type: 'doc', room: 'B_elev', x: 107.0, y: 0.82, z: 74.5, doc: 'elevator_notice' });
 LT('B_elev', 'fluo', 112, 78, 'main', 'none', { dead: true }); LT('B_elev', 'emerg', 116, 74.4, 'emerg'); LT('B_elev', 'emerg', 109, 83.2, 'emerg', 'slight'); LT('B_elev', 'red', 120.8, 78, 'emerg');
 LT('B_lift', 'emerg', 124, 78, 'emerg'); P('B_lift', 'barrier', 124.9, 78, 1); props.pop(); W('B_lift', 'panel', 'N', 124, 1.0, { screen: 'G' }); W('B_lift', 'intercom', 'S', 124, 1.4);
