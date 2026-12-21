@@ -40,7 +40,7 @@ export const HANDLERS: Record<string, (g: GameAPI) => void> = {
     g.after(2.4, () => { g.sfx('bang', V(145, 2, 62), 1.1); g.lighting.flickerRoom('C_main', 2); }); g.after(3.4, () => { g.blackout(0.8); g.spawnScp(145, 58, 0.55); g.ai.face(145, 78); g.ai.hold = 3; });
   },
   ev_spine: (g) => { g.radio(SUBS.control[0], SUBS.control[1]); g.lighting.flickerRoom('C_main', 1.2); },
-  ev_obs_glass: (g) => { g.lighting.flickerRoom('C_obs', 1); g.blackout(0.5); g.after(0.25, () => { g.placeScp(158.5, 99.5, true); g.ai.face(g.player.pos.x, g.player.pos.z); g.ai.hold = 3; }); g.after(1.4, () => g.sub('', 'In the empty cell, in the middle of the chamber, stands the statue. Facing the glass. Facing you.', 6)); },
+  ev_obs_glass: (g) => { g.lighting.flickerRoom('C_obs', 1); g.blackout(0.5); g.after(0.25, () => { g.placeScp(158.5, 99.5, true); g.ai.face(g.player.pos.x, g.player.pos.z); g.ai.hold = 3; }); g.after(1.4, () => g.sub('', 'В пустой камере, посреди помещения, стоит статуя. Она смотрит на стекло. На тебя.', 6)); },
   ev_tech_dark: (g) => { g.lighting.killNear(V(136, 2.5, 57), 6, false); g.sfx('zap', V(136, 2, 57), 1); },
   ev_gen_intro: (g) => {
     g.checkpoint('engineering'); g.flags.set('inD'); g.ai.aggression = 0.75; g.sfx('klaxon', V(200, 4, 60), 0.7); g.ai.despawn();
